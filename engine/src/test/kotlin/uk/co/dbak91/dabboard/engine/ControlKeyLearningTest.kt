@@ -34,6 +34,24 @@ class ControlKeyLearningTest {
     }
 
     @Test
+    fun tapScatterSurvivesReload() {
+        val cal = PersonalSpatialCalibrator()
+        val k = g.keyFor('e')!!
+        repeat(5) { cal.recordConfirmedTouch(k.cx + it * 4f, k.cy - it * 3f, 'e', g) }
+        val copy = PersonalSpatialCalibrator().apply { importStateLines(cal.exportStateLines()) }
+        val before = cal.scatterFor(g.posture)['e']!!
+        val after = copy.scatterFor(g.posture)['e']!!
+        assertEquals(5, after.size)
+        before.zip(after).forEach { (a, b) -> assertEquals(a.first, b.first, 0.001) }
+
+        val legacy = PersonalSpatialCalibrator().apply { importStateLines(cal.exportStateLines().filterNot { it.startsWith("DOTS") }) }
+        assertEquals(5, legacy.scatterFor(g.posture)['e']!!.size)
+
+        copy.resetKey('e', g.posture)
+        assertNull(copy.scatterFor(g.posture)['e'])
+    }
+
+    @Test
     fun untrainedKeyboardKeepsControlKeys() {
         val cal = PersonalSpatialCalibrator()
         val r = cal.resolveWithControls(1.0f * pw, 2.05f * ph, g, shift, all)

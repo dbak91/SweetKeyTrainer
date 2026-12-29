@@ -480,13 +480,13 @@ class CalibrationInspectorActivity : Activity() {
                 canvas.drawText(when (k.char) { '-' -> "—"; '\'' -> "’"; else -> k.label.uppercase() }, left + dp(5), top + dp(14), labelPaint)
             }
 
-            // Recent touch observations mapped into current plot geometry
-            for (obs in runtime.spatialCalibrator.getRecentTelemetry()) {
-                if (obs.posture != geom.posture) continue
-                val target = obs.acceptedKey ?: obs.intendedKey ?: continue
+            // Recent tap positions mapped into current plot geometry
+            for ((target, dots) in runtime.spatialCalibrator.scatterFor(geom.posture)) {
                 val ks = geom.keyFor(target) ?: continue
-                val (px, py) = geom.fromNormalizedOffset(obs.normU, obs.normV, ks)
-                canvas.drawCircle(px, py, dp(2).toFloat(), scatterPaint)
+                for ((u, v) in dots) {
+                    val (px, py) = geom.fromNormalizedOffset(u, v, ks)
+                    canvas.drawCircle(px, py, dp(2).toFloat(), scatterPaint)
+                }
             }
 
             canvas.save()

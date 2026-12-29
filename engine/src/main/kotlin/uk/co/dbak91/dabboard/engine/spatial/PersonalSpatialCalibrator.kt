@@ -140,6 +140,29 @@ class PerKeyNiwState(
     val longTerm: DecayedBivariateStats = DecayedBivariateStats(),
     val shortTerm: DecayedBivariateStats = DecayedBivariateStats()
 ) {
+    /** Recent tap positions on this key, kept for the sweet-spot map. */
+    val scatter = ArrayDeque<Pair<Double, Double>>()
+
+    fun addScatter(u: Double, v: Double) {
+        if (scatter.size >= SCATTER_LIMIT) scatter.removeFirst()
+        scatter.addLast(u to v)
+    }
+
+    /** Fills in dots for taps learned before positions were saved, using the key's own spread. */
+    fun seedScatter() {
+        val n = longTerm.effectiveN
+        if (scatter.isNotEmpty() || longTerm.rawCount <= 0 || n <= 0.0) return
+        val su = sqrt(max(0.0, longTerm.sUU / n)).coerceIn(0.0, 0.6)
+        val sv = sqrt(max(0.0, longTerm.sVV / n)).coerceIn(0.0, 0.6)
+        val r = if (su > 0 && sv > 0) ((longTerm.sUV / n) / (su * sv)).coerceIn(-0.9, 0.9) else 0.0
+        val rnd = java.util.Random(keyChar.code * 7919L + longTerm.rawCount)
+        repeat(min(longTerm.rawCount, SCATTER_LIMIT)) {
+            val a = rnd.nextGaussian().coerceIn(-2.0, 2.0)
+            val b = r * a + sqrt(1 - r * r) * rnd.nextGaussian().coerceIn(-2.0, 2.0)
+            addScatter(longTerm.meanU + a * su, longTerm.meanV + b * sv)
+        }
+    }
+
     fun observe(
         u: Double,
         v: Double,
@@ -219,6 +242,10 @@ class PerKeyNiwState(
             effectiveSamples = n,
             rawObservationCount = longTerm.rawCount
         )
+    }
+
+    companion object {
+        const val SCATTER_LIMIT = 12
     }
 }
 
@@ -415,6 +442,7 @@ class PersonalSpatialCalibrator(
         val state = postureKeys.getOrPut(targetLower) { PerKeyNiwState(targetLower) }
         val weight = baseWeight * robustFactor(state.longTerm, u, v)
         state.observe(u, v, weight = weight)
+        state.addScatter(u, v)
 
         // Update hierarchical thumb-zone statistics
         if (targetKey.thumbZone != ThumbZone.CENTER_SHARED) {
@@ -476,6 +504,11 @@ class PersonalSpatialCalibrator(
 
     @Synchronized
     fun getRecentTelemetry(): List<TouchObservation> = recentTelemetry.toList()
+
+    /** Saved tap positions for each key of [posture], in key-pitch offsets. */
+    @Synchronized
+    fun scatterFor(posture: PostureProfile): Map<Char, List<Pair<Double, Double>>> =
+        keyStatesByPosture[posture]?.mapValues { it.value.scatter.toList() }.orEmpty()
 
     @Synchronized
     fun resetKey(keyChar: Char, posture: PostureProfile? = null) {
@@ -643,6 +676,11 @@ class PersonalSpatialCalibrator(
                         "${lt.effectiveN}\t${lt.rawCount}\t${lt.meanU}\t${lt.meanV}\t${lt.sUU}\t${lt.sUV}\t${lt.sVV}\t" +
                         "${sh.effectiveN}\t${sh.rawCount}\t${sh.meanU}\t${sh.meanV}\t${sh.sUU}\t${sh.sUV}\t${sh.sVV}"
                 )
+                if (st.scatter.isNotEmpty()) {
+                    lines.add("DOTS\t${posture.storageKey}\t$ch\t" + st.scatter.joinToString(",") { (u, v) ->
+                        "${Math.round(u * 1000)}:${Math.round(v * 1000)}"
+                    })
+                }
             }
         }
         for ((posture, zMap) in zoneStatsByPosture) {
@@ -696,6 +734,15 @@ class PersonalSpatialCalibrator(
                     )
                     zoneStatsByPosture.getOrPut(posture) { HashMap() }[zone] = zs
                 }
+                "DOTS" -> if (p.size >= 4) {
+                    val ch = p[2].firstOrNull() ?: continue
+                    val st = keyStatesByPosture[PostureProfile.fromStorageKey(p[1])]?.get(ch) ?: continue
+                    for (pair in p[3].split(',')) {
+                        val u = pair.substringBefore(':').toIntOrNull() ?: continue
+                        val v = pair.substringAfter(':', "").toIntOrNull() ?: continue
+                        st.addScatter(u / 1000.0, v / 1000.0)
+                    }
+                }
                 "CTRL", "SLIP", "SWAP" -> controls.import(p)
                 "CONF" -> if (p.size >= 4) {
                     val c1 = p[1].firstOrNull() ?: continue
@@ -704,6 +751,7 @@ class PersonalSpatialCalibrator(
                 }
             }
         }
+        for (kMap in keyStatesByPosture.values) for (st in kMap.values) st.seedScatter()
         version++; cachedPosteriors.clear()
     }
 
