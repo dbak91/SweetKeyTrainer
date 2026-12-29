@@ -6,6 +6,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
@@ -88,11 +90,82 @@ class DabBoardService : InputMethodService(),
 
     private var clipboardManager: ClipboardManager? = null
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
-        if (isPassword || noLearning || runtime.settings.incognitoMode) return@OnPrimaryClipChangedListener
-        val clip = runCatching { clipboardManager?.primaryClip }.getOrNull() ?: return@OnPrimaryClipChangedListener
-        if (clip.description.extras?.getBoolean(CLIP_SENSITIVE) == true) return@OnPrimaryClipChangedListener
+        readClip(fromListener = true)
+        if (isInputViewShown) {
+            if (recentClip != null && composing.isNotEmpty()) finishComposingAsTyped()
+            refreshSuggestions()
+        }
+    }
+
+    /** The newest copied text, offered for pasting until it is used, dismissed or goes stale. */
+    private class RecentClip(val text: String, val copiedAt: Long, val sensitive: Boolean)
+    private var recentClip: RecentClip? = null
+    private var seenClipAt = 0L
+    private val clipHandler = Handler(Looper.getMainLooper())
+    private val expireClip = Runnable {
+        recentClip = null
+        if (isInputViewShown) refreshSuggestions()
+    }
+
+    private fun readClip(fromListener: Boolean) {
+        val cm = clipboardManager ?: return
+        val desc = runCatching { cm.primaryClipDescription }.getOrNull()
+        if (desc == null) {
+            dropClip()
+            return
+        }
+        val copiedAt = if (desc.timestamp > 0) desc.timestamp else if (fromListener) System.currentTimeMillis() else return
+        if (runtime.settings.incognitoMode) {
+            seenClipAt = copiedAt
+            dropClip()
+            return
+        }
+        if (!fromListener && copiedAt == seenClipAt) return
+        val age = System.currentTimeMillis() - copiedAt
+        if (!fromListener && age !in 0 until PASTE_WINDOW_MS) return
+        seenClipAt = copiedAt
+        dropClip()
+        if (!desc.hasMimeType("text/*")) return
+        val clip = runCatching { cm.primaryClip }.getOrNull() ?: return
         val item = clip.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
-        if (!item.isNullOrBlank()) runtime.recordClipboardItem(item)
+        if (item.isNullOrBlank()) return
+        val sensitive = desc.extras?.getBoolean(CLIP_SENSITIVE) == true
+        val privateSource = fromListener && isInputViewShown && (isPassword || noLearning)
+        if (!sensitive && !privateSource) runtime.recordClipboardItem(item)
+        recentClip = RecentClip(item, copiedAt, sensitive || privateSource)
+        clipHandler.postDelayed(expireClip, (PASTE_WINDOW_MS - age.coerceAtLeast(0)).coerceAtLeast(0))
+    }
+
+    private fun dropClip() {
+        recentClip = null
+        clipHandler.removeCallbacks(expireClip)
+    }
+
+    private fun pasteLabel(): String? {
+        val clip = recentClip ?: return null
+        if (runtime.settings.incognitoMode || isRawKeys || composing.isNotEmpty()) return null
+        if (System.currentTimeMillis() - clip.copiedAt >= PASTE_WINDOW_MS) return null
+        if (clip.sensitive || isPassword) return "📋 Paste"
+        val preview = clip.text.take(80).trim().replace(WHITESPACE, " ")
+        return "📋 Paste: $preview"
+    }
+
+    override fun onPasteRecentClip() {
+        val clip = recentClip ?: return
+        val ic = currentInputConnection ?: return
+        dropClip()
+        controlLearner.interrupt()
+        runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
+        finishComposingAsTyped()
+        ic.commitText(clip.text, 1)
+        expectedCursor = -1
+        updateAutoShift()
+        refreshSuggestions()
+    }
+
+    override fun onDismissRecentClip() {
+        dropClip()
+        refreshSuggestions()
     }
 
     override fun onCreate() {
@@ -108,6 +181,7 @@ class DabBoardService : InputMethodService(),
 
     override fun onDestroy() {
         clipboardManager?.removePrimaryClipChangedListener(clipListener)
+        dropClip()
         finishSession(endSession = true, save = true)
         runtime.correctionStateMachine.deferLearning = false
         decoding.shutdown()
@@ -164,6 +238,7 @@ class DabBoardService : InputMethodService(),
         runtime.syncSettingsIntoEngine()
         classify(info)
         applyPreferences()
+        readClip(fromListener = false)
         updateAutoShift()
         refreshSuggestions()
     }
@@ -247,6 +322,7 @@ class DabBoardService : InputMethodService(),
 
     override fun onLetterOrWordTap(tap: TapEvent) {
         val ic = currentInputConnection ?: return
+        dropClip()
         if (isDirect) {
             commitDirect(ic, tap.displayChar.toString())
             if (keyboardView?.shiftState != DabKeyboardView.ShiftState.CAPS_LOCK) updateAutoShift()
@@ -319,6 +395,7 @@ class DabBoardService : InputMethodService(),
 
     override fun onLiteralSymbol(text: String) {
         val ic = currentInputConnection ?: return
+        dropClip()
         runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
         if (isDirect) {
             commitDirect(ic, text)
@@ -338,6 +415,7 @@ class DabBoardService : InputMethodService(),
 
     override fun onSpacePressed() {
         val ic = currentInputConnection ?: return
+        dropClip()
         if (isDirect) {
             commitDirect(ic, " ")
             return
@@ -417,6 +495,7 @@ class DabBoardService : InputMethodService(),
 
     override fun onEnterPressed() {
         val ic = currentInputConnection ?: return
+        dropClip()
         if (composing.isNotEmpty()) commitWord(null, "", false)
         runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
         expectedCursor = -1
@@ -444,6 +523,8 @@ class DabBoardService : InputMethodService(),
 
     override fun onClearClipboardRequested() {
         runtime.clearClipboard()
+        dropClip()
+        refreshSuggestions()
         toast("Clipboard history cleared")
     }
 
@@ -512,6 +593,10 @@ class DabBoardService : InputMethodService(),
         runtime.settings.incognitoMode = !runtime.settings.incognitoMode
         runtime.saveSettings()
         applyPreferences()
+        if (runtime.settings.incognitoMode) {
+            dropClip()
+            refreshSuggestions()
+        }
         toast(if (runtime.settings.incognitoMode) "Incognito on: learning is off" else "Incognito off")
     }
 
@@ -649,6 +734,12 @@ class DabBoardService : InputMethodService(),
     private fun refreshSuggestions() {
         val strip = suggestionStrip ?: return
         val kbd = keyboardView ?: return
+        val paste = pasteLabel()
+        if (paste != null && (isDirect || runtime.correctionStateMachine.lastAutoCorrectedSpan == null)) {
+            decoding.cancel()
+            strip.renderSuggestions(emptyList(), null, isSensitiveField = false, paste = paste)
+            return
+        }
         if (isDirect) {
             decoding.cancel()
             strip.renderSuggestions(emptyList(), null, isSensitiveField = isPassword,
@@ -843,6 +934,7 @@ class DabBoardService : InputMethodService(),
 
     private fun commitDirect(ic: InputConnection, text: String) {
         if (isRawKeys && text.length == 1) sendKeyChar(text[0]) else ic.commitText(text, 1)
+        if (suggestionStrip?.isShowingPaste == true) refreshSuggestions()
     }
 
     private fun deleteOne(ic: InputConnection) {
@@ -866,6 +958,8 @@ class DabBoardService : InputMethodService(),
 
     companion object {
         private const val CLIP_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+        private const val PASTE_WINDOW_MS = 3 * 60_000L
+        private val WHITESPACE = Regex("\\s+")
 
         private fun isWordChar(c: Char) = c in 'a'..'z' || c in 'A'..'Z' || c == '-' || c == '\''
 

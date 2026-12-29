@@ -37,6 +37,7 @@ Every thumb misses keys in its own way. SweetKey Trainer maps your personal swee
 - Subtle hold symbols on the keys, or hide them and hold keys from memory.
 - Adjustable keyboard height, width, key size, label size and position. Changing the size of the keys asks whether to reset your sweet spots.
 - Gentle, Balanced, Strong or off autocorrect.
+- A Paste button appears above the keys for three minutes after you copy text. Hold it to hide it.
 - Accessibility options including screen-reader support, high contrast, larger labels and double-tap filtering.
 
 <table>

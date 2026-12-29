@@ -35,12 +35,16 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
         fun onToggleEmojiPanel()
         fun onToggleClipboardPanel()
         fun onOpenSettings()
+        fun onPasteRecentClip() {}
+        fun onDismissRecentClip() {}
     }
 
     var listener: Listener? = null
     private var darkTheme: Boolean = true
 
     private val undoChip: TextView
+    private val pasteChip: TextView
+    private val pasteBackground = GradientDrawable()
     private val slotViews = Array(3) { createSuggestionSlotView(it == 0) }
     private var currentCandidates: List<SuggestionCandidate> = emptyList()
 
@@ -75,6 +79,20 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
         }
+        pasteBackground.cornerRadius = dp(18).toFloat()
+        pasteChip = TextView(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(dp(12), 0, dp(12), 0)
+            background = pasteBackground
+            visibility = View.GONE
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)).apply { marginEnd = dp(4) }
+            setOnClickListener { listener?.onPasteRecentClip() }
+            setOnLongClickListener { listener?.onDismissRecentClip(); true }
+        }
+        slotsContainer.addView(pasteChip)
         for (i in 0 until 3) {
             val tv = slotViews[i]
             tv.setOnClickListener {
@@ -139,6 +157,8 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
         val textSecondary = if (isDark || incognito) Color.parseColor("#CBD5E1") else Color.parseColor("#334155")
         val accent = if (isDark || incognito) Color.parseColor("#F59E0B") else Color.parseColor("#7C2D12")
 
+        pasteChip.setTextColor(textPrimary)
+        pasteBackground.setColor(if (isDark || incognito) Color.parseColor("#334155") else Color.parseColor("#FFFFFF"))
         slotViews.forEachIndexed { idx, tv ->
             tv.setTextColor(if (idx == 0) accent else textPrimary)
         }
@@ -154,12 +174,31 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
         }
     }
 
+    val isShowingPaste get() = pasteChip.visibility == View.VISIBLE
+
     fun renderSuggestions(
         candidates: List<SuggestionCandidate>,
         undoOriginalLiteral: String?,
         isSensitiveField: Boolean,
-        notice: String? = null
+        notice: String? = null,
+        paste: String? = null
     ) {
+        if (paste != null) {
+            currentCandidates = emptyList()
+            undoChip.visibility = View.GONE
+            for (tv in slotViews) tv.visibility = View.GONE
+            toolsScroll.visibility = View.VISIBLE
+            pasteChip.text = paste
+            pasteChip.contentDescription = paste.removePrefix("📋 ")
+            pasteChip.visibility = View.VISIBLE
+            return
+        }
+        if (pasteChip.visibility != View.GONE) {
+            pasteChip.visibility = View.GONE
+            pasteChip.text = ""
+            pasteChip.contentDescription = null
+            slotViews[0].visibility = View.VISIBLE
+        }
         val message = if (isSensitiveField) "🔒 Private field: learning off" else notice
         slotViews[1].visibility = if (message != null) View.GONE else View.VISIBLE
         slotViews[2].visibility = if (message != null) View.GONE else View.VISIBLE
