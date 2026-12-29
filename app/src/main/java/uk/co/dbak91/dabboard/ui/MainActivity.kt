@@ -51,6 +51,9 @@ class MainActivity : Activity() {
     private lateinit var learnSwitch: Switch
     private lateinit var handButton: Button
     private lateinit var spaceButton: Button
+    private lateinit var lookStatus: TextView
+    private lateinit var lightButton: Button
+    private lateinit var darkButton: Button
     private lateinit var incognitoSwitch: Switch
     private val benchExecutor = Executors.newSingleThreadExecutor()
     private val refreshLearning = Runnable { if (!isDestroyed) refresh() }
@@ -81,7 +84,19 @@ class MainActivity : Activity() {
         setup.addFull(setupAction)
         root.addFull(setup)
 
-        val train = card("2. Train your sweet spots")
+        val look = card("2. Light or dark keyboard")
+        lookStatus = text("", 15f, Palette.MUTED)
+        look.addFull(lookStatus)
+        val themes = row(8)
+        lightButton = button("Light") { setKeyboardTheme(false) }
+        darkButton = button("Dark") { setKeyboardTheme(true) }
+        themes.addWeighted(lightButton)
+        themes.addWeighted(darkButton)
+        look.addFull(themes)
+        refreshTheme()
+        root.addFull(look)
+
+        val train = card("3. Train your sweet spots")
         train.addFull(text("Type a few short phrases the way you normally do. You can stop at any moment and carry on later.", 15f, Palette.MUTED))
         trainStatus = text("")
         train.addFull(trainStatus)
@@ -102,7 +117,7 @@ class MainActivity : Activity() {
         })
         root.addFull(train)
 
-        val learn = card("3. Learn from everyday typing")
+        val learn = card("4. Learn from everyday typing")
         learn.addFull(text("SweetKey Trainer watches the words you keep, the suggestions you pick and the mistakes you fix, including ones you go back and change later.", 15f, Palette.MUTED))
         learnSwitch = switch("Everyday learning", !s.pauseLearning) {
             s.pauseLearning = !it
@@ -120,7 +135,7 @@ class MainActivity : Activity() {
         })
         root.addFull(learn)
 
-        val tryIt = card("4. Try it out")
+        val tryIt = card("5. Try it out")
         tryIt.addFull(field("Type a message here", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE).apply {
             minLines = 2
             addTextChangedListener(object : TextWatcher {
@@ -167,7 +182,6 @@ class MainActivity : Activity() {
         }
         layoutCard.addFull(autoButton)
         layoutCard.addFull(toggle("Use sweet spots for each letter", s.directSpatialKeys) { s.directSpatialKeys = it })
-        layoutCard.addFull(toggle("Dark keyboard", s.darkTheme) { s.darkTheme = it })
         lateinit var holdButton: Button
         holdButton = button("Hold symbols on keys: ${s.holdSymbols.label}") {
             choose("Hold symbols on keys", HoldSymbolStyle.entries, s.holdSymbols, { it.label }) {
@@ -184,7 +198,7 @@ class MainActivity : Activity() {
 
         val access = collapsible(root, "Accessibility")
         access.addFull(text("Screen readers and switch access can use every key. Hold Space to switch keyboards.", 14f, Palette.MUTED))
-        access.addFull(toggle("High-contrast keyboard", s.highContrast) { s.highContrast = it })
+        access.addFull(toggle("High-contrast keyboard", s.highContrast) { s.highContrast = it; refreshTheme() })
         access.addFull(toggle("Larger key labels", s.largeLabels) { s.largeLabels = it })
         access.addFull(toggle("Ignore accidental double taps", s.debounceTaps) { s.debounceTaps = it })
         access.addFull(toggle("Type as soon as a key is touched", s.typeOnPress) { s.typeOnPress = it })
@@ -310,6 +324,26 @@ class MainActivity : Activity() {
         wordsStatus.text = if (terms.isEmpty()) "Slang and your own spellings, like \"inabit\", are learned as you use them."
         else "Your words: " + terms.take(6).joinToString(", ") { it.canonicalWord } +
             if (terms.size > 6) " and ${terms.size - 6} more" else ""
+    }
+
+    private fun setKeyboardTheme(dark: Boolean) {
+        s.darkTheme = dark
+        runtime.saveSettings()
+        refreshTheme()
+    }
+
+    private fun refreshTheme() {
+        lookStatus.text = if (s.highContrast) "The high-contrast keyboard is on under Accessibility and takes over from this choice."
+        else "Changes the keyboard you type on. This screen stays the same."
+        for ((b, dark) in listOf(lightButton to false, darkButton to true)) {
+            val on = s.darkTheme == dark
+            val name = if (dark) "Dark" else "Light"
+            b.text = if (on) "✓ $name" else name
+            b.background = surface(if (on) Palette.ACCENT else Palette.RAISED, Palette.BORDER, 12)
+            b.setTextColor(if (on) android.graphics.Color.WHITE else Palette.TEXT)
+            b.isSelected = on
+            b.contentDescription = "$name keyboard" + if (on) ", selected" else ""
+        }
     }
 
     private fun chooseTraining() {

@@ -28,6 +28,7 @@ Every thumb misses keys in its own way. SweetKey Trainer maps your personal swee
 
 ## Made to fit your hands
 
+- Light or dark keyboard, chosen right on the home screen.
 - Long space bar by default, with Extra long and a Short layout with dedicated hyphen and apostrophe keys.
 - Subtle hold symbols on the keys, or hide them and hold keys from memory.
 - Adjustable keyboard height, width, key size, label size and position. Changing the size of the keys asks whether to reset your sweet spots.
