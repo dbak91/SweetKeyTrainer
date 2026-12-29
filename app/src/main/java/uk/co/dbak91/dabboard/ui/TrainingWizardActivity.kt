@@ -11,6 +11,7 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.UnderlineSpan
 import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -45,6 +46,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
     private lateinit var runtime: DabBoardRuntime
     private lateinit var keyboard: DabKeyboardView
     private lateinit var strip: SuggestionStripView
+    private lateinit var board: LinearLayout
     private lateinit var meta: TextView
     private lateinit var coverageBar: ProgressBar
     private lateinit var coverageLabel: TextView
@@ -69,6 +71,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
     // Free typing uses a private profile so practice words don't leak into the user dictionary.
     private val freeText = StringBuilder()
     private val freeTaps = ArrayList<TapEvent>()
+    private val guidedTaps = ArrayList<TapEvent>()
     private val freeDeleted = ArrayList<Pair<Int, TapEvent>>()
     private lateinit var freeLearner: CorrectionStateMachine
     private lateinit var freeDecoder: HybridTypingDecoder
@@ -86,7 +89,21 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         val frame = LinearLayout(this).apply {
             setBackgroundColor(Palette.BG)
             addView(root, LinearLayout.LayoutParams(-1, -1))
-            applySystemInsets()
+            // The bottom inset belongs to the keyboard so it sits exactly where the system keyboard does.
+            setOnApplyWindowInsetsListener { v, insets ->
+                val i = if (Build.VERSION.SDK_INT >= 30) {
+                    insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                        .let { intArrayOf(it.left, it.top, it.right, it.bottom) }
+                } else {
+                    @Suppress("DEPRECATION")
+                    intArrayOf(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                }
+                bottomInset = i[3]
+                v.setPadding(i[0], i[1], i[2], 0)
+                placeBoard()
+                insets
+            }
         }
 
         val top = row().apply { setPadding(dp(12), dp(8), dp(12), dp(8)) }
@@ -132,19 +149,22 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
 
         root.addView(ScrollView(this).apply { addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        strip = SuggestionStripView(this).apply {
-            listener = this@TrainingWizardActivity
-            applyTheme(runtime.settings.darkTheme, false, runtime.settings.handMode)
-            visibility = View.GONE
-        }
+        val settings = runtime.settings
+        strip = SuggestionStripView(this).apply { listener = this@TrainingWizardActivity }
+        styleStrip()
         keyboard = DabKeyboardView(this, runtime.spatialCalibrator).apply {
             actionListener = this@TrainingWizardActivity
-            enterActionLabel = "Next"
-            applySettings(runtime.settings)
-            showSpatialOverlay = runtime.settings.showTrainingFeedback
+            clipboardItemsProvider = { runtime.getClipboardItems() }
+            applySettings(settings)
+            showSpatialOverlay = settings.showTrainingFeedback || settings.showSpatialOverlayOnKeys
         }
-        root.addFull(strip)
-        root.addFull(keyboard)
+        board = column().apply {
+            setBackgroundColor(if (settings.highContrast) android.graphics.Color.BLACK
+                else if (settings.darkTheme) 0xFF0B1120.toInt() else 0xFFCBD5E1.toInt())
+            addFull(strip)
+            addFull(keyboard)
+        }
+        root.addFull(board)
         setContentView(frame)
 
         val engine = runtime.trainingEngine
@@ -163,6 +183,20 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
             ) { back() }
         }
+    }
+
+    private var bottomInset = 0
+
+    private fun placeBoard() {
+        if (!::board.isInitialized) return
+        val hidden = board.visibility == View.GONE
+        board.setPadding(0, 0, 0, bottomInset)
+        (board.parent as View).setPadding(0, 0, 0, if (hidden) bottomInset else 0)
+    }
+
+    private fun styleStrip() {
+        val s = runtime.settings
+        strip.applyTheme(s.darkTheme || s.highContrast, false, s.handMode)
     }
 
     @Deprecated("Deprecated in Java")
@@ -196,18 +230,17 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         }
         if (isFree(p)) {
             guided = null
-            keyboard.lettersOnly = false
-            strip.visibility = View.VISIBLE
+            keyboard.guidedCapture = false
             freeText.clear()
             freeTaps.clear()
             freeDeleted.clear()
             freeBefore = runtime.spatialCalibrator.totalConfirmedObservations
             promptView.textSize = 18f
-            status.text = "Type freely. Words you keep or correct train your sweet spots. Tap Next when done."
+            status.text = "Type freely. Words you keep or correct train your sweet spots. Tap enter when done."
             renderFree()
         } else {
-            keyboard.lettersOnly = true
-            strip.visibility = View.GONE
+            keyboard.guidedCapture = true
+            guidedTaps.clear()
             guided = GuidedPromptSession(p.targetText, runtime.spatialCalibrator, keyboard.spaceBar.hasPunctuationKeys)
             if (guided!!.target.isEmpty()) {
                 engine.skipCurrentPrompt()
@@ -236,6 +269,10 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         }
         promptView.text = s
         promptView.contentDescription = "Type: ${g.target}"
+        val context = CorrectionStateMachine.tokenize(g.typedSoFar.dropLast(guidedTaps.size.coerceAtMost(g.position)))
+            .map { it.text }.takeLast(6)
+        val res = freeDecoder.decodeActiveWord(guidedTaps, keyboard.currentGeometry, context, false)
+        strip.renderSuggestions(res.suggestions.map { it.copy(shouldAutoCommit = false) }, null, null, false)
     }
 
     private fun renderCoverage() {
@@ -322,8 +359,8 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         summaryText.text = lines
         trainingPane.visibility = View.GONE
         summaryPane.visibility = View.VISIBLE
-        keyboard.visibility = View.GONE
-        strip.visibility = View.GONE
+        board.visibility = View.GONE
+        placeBoard()
         topBar.visibility = View.GONE
     }
 
@@ -334,7 +371,8 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         if (!engine.hasActiveResumableSession()) engine.startSession(engine.activeSessionMode ?: CalibrationMode.OPEN_TRAINING)
         summaryPane.visibility = View.GONE
         trainingPane.visibility = View.VISIBLE
-        keyboard.visibility = View.VISIBLE
+        board.visibility = View.VISIBLE
+        placeBoard()
         topBar.visibility = View.VISIBLE
         loadPrompt()
     }
@@ -350,6 +388,8 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
             return
         }
         if (!tap.hasSpatialData) return
+        if (g.nextChar == ' ') guidedTaps.clear()
+        guidedTaps.add(tap)
         g.onTap(tap, keyboard.currentGeometry)
         afterGuidedStep(g)
     }
@@ -361,11 +401,14 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
             commitFree(" ")
             return
         }
+        if (g.nextChar == ' ') guidedTaps.clear()
         g.onSpace()
         afterGuidedStep(g)
     }
 
     private fun afterGuidedStep(g: GuidedPromptSession) {
+        val typed = g.typedSoFar.substringAfterLast(' ').length
+        while (guidedTaps.size > typed) guidedTaps.removeAt(guidedTaps.lastIndex)
         if (g.lostStep) {
             // Restart this prompt without learning from mismatched taps.
             account()
@@ -385,7 +428,10 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
     }
 
     override fun onLiteralSymbol(text: String) {
-        if (!stopped && guided == null) commitFree(text)
+        if (stopped) return
+        if (guided == null) return commitFree(text)
+        keyboard.pageMode = DabKeyboardView.PageMode.LETTERS
+        Toast.makeText(this, "Just type the letters shown", Toast.LENGTH_SHORT).show()
     }
 
     override fun onBackspacePressed() {
@@ -393,6 +439,8 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         val g = guided
         if (g != null) {
             g.undo()
+            val typed = g.typedSoFar.substringAfterLast(' ').length
+            while (guidedTaps.size > typed) guidedTaps.removeAt(guidedTaps.lastIndex)
             renderGuided()
             return
         }
@@ -425,6 +473,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         runtime.settings.handMode = newMode
         runtime.saveSettings()
         keyboard.handMode = newMode
+        styleStrip()
         runtime.trainingEngine.posture = keyboard.currentGeometry.posture
         loadPrompt()
     }
@@ -463,6 +512,10 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
     }
 
     override fun onSuggestionAccepted(candidate: SuggestionCandidate) {
+        if (guided != null) {
+            Toast.makeText(this, "Type each letter so your sweet spots can learn", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (freeTaps.isEmpty()) {
             freeText.append(candidate.word).append(' ')
             renderFree()
@@ -472,7 +525,9 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
     override fun onSuggestionRejected(candidate: SuggestionCandidate) {}
     override fun onUndoLastAutoCorrection() {}
     override fun onAddCurrentWordToDictionary(word: String) {}
-    override fun onToggleIncognito() {}
+    override fun onToggleIncognito() {
+        Toast.makeText(this, "Training is here to learn your taps", Toast.LENGTH_SHORT).show()
+    }
     override fun onCycleOneHandedMode() = onHandModeChanged(
         when (keyboard.handMode) {
             HandMode.TWO_THUMB -> HandMode.ONE_HAND_RIGHT
@@ -480,7 +535,10 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
             HandMode.ONE_HAND_LEFT -> HandMode.TWO_THUMB
         }
     )
-    override fun onToggleEmojiPanel() {}
-    override fun onToggleClipboardPanel() {}
+    override fun onToggleEmojiPanel() = togglePage(DabKeyboardView.PageMode.EMOJI)
+    override fun onToggleClipboardPanel() = togglePage(DabKeyboardView.PageMode.CLIPBOARD)
+    private fun togglePage(page: DabKeyboardView.PageMode) {
+        keyboard.pageMode = if (keyboard.pageMode == page) DabKeyboardView.PageMode.LETTERS else page
+    }
     override fun onOpenSettings() = stop()
 }

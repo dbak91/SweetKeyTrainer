@@ -9,12 +9,15 @@
 
 Every thumb misses keys in its own way. SweetKey Trainer maps your personal sweet spot on each key and quietly aims for that spot instead of the middle of the printed letter. Type for a minute, stop whenever you like, and it keeps getting better from your everyday messages.
 
-<img src="docs/sweet-spots.png" width="320" alt="Sweet-spot map showing learned tap positions on each key">
+<p>
+<img src="docs/sweet-spots.png" width="300" alt="Sweet-spot map showing learned tap positions on each key of the keyboard">
+<img src="docs/screenshots/training.png" width="292" alt="Training a short phrase on the full SweetKey Trainer keyboard">
+</p>
 
 ## Train once, keep improving
 
 - **A sweet spot for every key.** Each key learns the centre, spread and tilt of your taps. Neighbouring keys lean on each other, so gains spread across the board early on.
-- **Stop-any-time training.** Short phrases focus on the keys that need it most. Leave mid-word and your progress is saved for next time. Quick, full, daily and free-typing sessions are there too.
+- **Stop-any-time training.** Type short phrases on the same keyboard you use every day, focused on the keys that need it most. Leave mid-word and your progress is saved for next time. Quick, full, daily and free-typing sessions are there too.
 - **Everyday learning.** Words you keep, suggestions you choose, keys you retype and mistakes you go back and fix later all refine your sweet spots. Each word waits a little before it teaches anything, so passing typos don't count.
 - **See your own map.** The **My sweet spots** screen shows where your taps land and which neighbouring keys you mix up most.
 - **Separate profiles per posture.** Two thumbs, left hand, right hand, portrait and landscape each learn on their own.
@@ -34,6 +37,31 @@ Every thumb misses keys in its own way. SweetKey Trainer maps your personal swee
 - Adjustable keyboard height, width, key size, label size and position. Changing the size of the keys asks whether to reset your sweet spots.
 - Gentle, Balanced, Strong or off autocorrect.
 - Accessibility options including screen-reader support, high contrast, larger labels and double-tap filtering.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/dark.png" alt="Dark SweetKey Trainer keyboard"><br><b>Dark</b></td>
+<td width="50%" valign="top"><img src="docs/screenshots/contrast.png" alt="High-contrast keyboard with large letters"><br><b>High contrast and large labels</b></td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/screenshots/light.png" alt="Light SweetKey Trainer keyboard"><br><b>Light</b></td>
+<td valign="top"><img src="docs/screenshots/tall.png" alt="Taller keyboard with larger letters"><br><b>Taller keys and bigger letters</b></td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/screenshots/compact.png" alt="Compact, shorter keyboard"><br><b>Compact</b></td>
+<td valign="top"><img src="docs/screenshots/spaced.png" alt="Keyboard with smaller keys and more space between them"><br><b>More space between keys</b></td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/screenshots/narrow.png" alt="Narrower keyboard moved right and lifted off the bottom edge"><br><b>Narrower, repositioned and raised</b></td>
+<td valign="top"><img src="docs/screenshots/onehand.png" alt="Light one-handed keyboard docked on the right"><br><b>One-handed</b></td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/screenshots/extralong.png" alt="Keyboard with an extra long space bar and no hold symbols"><br><b>Extra long space bar, hidden hold symbols</b></td>
+<td valign="top"><img src="docs/screenshots/short.png" alt="Light keyboard with a short space bar, hyphen and apostrophe keys and bright hold symbols"><br><b>Short space bar with - and ' keys, bright hold symbols</b></td>
+</tr>
+</table>
+
+<img src="docs/screenshots/size.png" width="300" alt="Keyboard and key size editor with sliders for height, width, key size, label size and spacing">
 
 ## Private and light
 

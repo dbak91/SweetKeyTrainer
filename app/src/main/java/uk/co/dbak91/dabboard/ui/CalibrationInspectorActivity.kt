@@ -97,7 +97,9 @@ class CalibrationInspectorActivity : Activity() {
             selectedKeyInfoTv.text = "Tap a key on the map to see its details."
         }
         root.addView(postureBtn, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
-        root.addView(plotView)
+        // Parent padding would clip the outer keys without this.
+        root.clipToPadding = false
+        root.addView(plotView, LinearLayout.LayoutParams(-1, -2).apply { leftMargin = -dp(14); rightMargin = -dp(14) })
 
         selectedKeyInfoTv = TextView(this).apply {
             text = "Tap a key on the map to see its details. Keys with no outline still need practice."
@@ -408,76 +410,53 @@ class CalibrationInspectorActivity : Activity() {
      * Interactive Canvas plot rendering fixed key boundaries, recent touch scatter,
      * and learned 2-sigma anisotropic rotated ellipses.
      */
-    private inner class SpatialPlotCanvasView(context: Context) : View(context) {
-        private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private inner class SpatialPlotCanvasView(context: Context) :
+        uk.co.dbak91.dabboard.ime.view.DabKeyboardView(context, runtime.spatialCalibrator) {
         private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = dp(1).toFloat()
-        }
-        private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#CBD5E1")
-            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
-            typeface = Typeface.DEFAULT_BOLD
+            strokeWidth = dp(2).toFloat()
+            color = Color.parseColor("#38BDF8")
         }
         private val scatterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(145, 56, 189, 248)
+            color = Color.argb(170, 56, 189, 248)
         }
         private val ellipseFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(55, 245, 158, 11)
+            color = Color.argb(60, 245, 158, 11)
         }
         private val ellipseStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(2).toFloat()
             color = Color.parseColor("#F59E0B")
         }
-        private var geom = KeyboardLayoutGeometry.buildStandardUkQwerty(
-            totalWidthPx = resources.displayMetrics.widthPixels - dp(28).toFloat(),
-            keyboardBodyHeightPx = dp(220).toFloat(),
-            posture = posture
-        )
+        private val geom get() = currentGeometry
         private var selectedChar: Char? = null
-
-        fun setPosture(p: PostureProfile) {
-            geom = KeyboardLayoutGeometry.buildStandardUkQwerty(geom.totalWidthPx, geom.totalHeightPx, p)
-            selectedChar = null
-            invalidate()
-        }
         private val ovalRect = RectF()
 
         init {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(228)
-            )
+            val s = runtime.settings
+            applySettings(s.copy(showSpatialOverlayOnKeys = false, bottomGapDp = 0))
+            postureOverride = posture
+            if (!s.darkTheme && !s.highContrast) {
+                ellipseStroke.color = Color.parseColor("#B45309")
+                scatterPaint.color = Color.argb(200, 2, 132, 199)
+                borderPaint.color = Color.parseColor("#0369A1")
+            }
+            inspectListener = { c -> currentGeometry.keyFor(c)?.let(::select) }
         }
 
-        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            super.onSizeChanged(w, h, oldw, oldh)
-            if (w > 0 && h > 0) {
-                geom = KeyboardLayoutGeometry.buildStandardUkQwerty(
-                    totalWidthPx = w.toFloat(),
-                    keyboardBodyHeightPx = h.toFloat(),
-                    posture = posture
-                )
-            }
+        fun setPosture(p: PostureProfile) {
+            postureOverride = p
+            selectedChar = null
+            invalidate()
         }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            boxPaint.color = Color.parseColor("#0F172A")
-            canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), dp(12).toFloat(), dp(12).toFloat(), boxPaint)
-
+            val geom = currentGeometry
             val posteriors = runtime.spatialCalibrator.getPosteriorsForGeometry(geom)
-            for (k in geom.keys) {
-                val left = k.cx - k.width * 0.5f
-                val top = k.cy - k.height * 0.5f
-                val right = k.cx + k.width * 0.5f
-                val bot = k.cy + k.height * 0.5f
-                boxPaint.color = if (selectedChar == k.char) Color.parseColor("#334155") else Color.parseColor("#1E293B")
-                borderPaint.color = if (selectedChar == k.char) Color.parseColor("#38BDF8") else Color.parseColor("#334155")
-                canvas.drawRoundRect(left, top, right, bot, dp(6).toFloat(), dp(6).toFloat(), boxPaint)
-                canvas.drawRoundRect(left, top, right, bot, dp(6).toFloat(), dp(6).toFloat(), borderPaint)
-                canvas.drawText(when (k.char) { '-' -> "—"; '\'' -> "’"; else -> k.label.uppercase() }, left + dp(5), top + dp(14), labelPaint)
+            selectedChar?.let { geom.keyFor(it) }?.let { k ->
+                ovalRect.set(k.cx - k.width * 0.5f, k.cy - k.height * 0.5f, k.cx + k.width * 0.5f, k.cy + k.height * 0.5f)
+                canvas.drawRoundRect(ovalRect, dp(8).toFloat(), dp(8).toFloat(), borderPaint)
             }
 
             // Recent touch observations mapped into current plot geometry
@@ -515,7 +494,12 @@ class CalibrationInspectorActivity : Activity() {
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (event.actionMasked == MotionEvent.ACTION_UP) select(geom.findGeometricNearestKey(event.x, event.y))
+            if (event.actionMasked == MotionEvent.ACTION_UP) {
+                val k = geom.findGeometricNearestKey(event.x, event.y)
+                // Only letter-row presses pick a key on the full keyboard.
+                if (kotlin.math.abs(event.y - k.cy) <= geom.keyPitchH * 0.6f &&
+                    kotlin.math.abs(event.x - k.cx) <= geom.keyPitchW * 0.6f) select(k)
+            }
             return true
         }
 

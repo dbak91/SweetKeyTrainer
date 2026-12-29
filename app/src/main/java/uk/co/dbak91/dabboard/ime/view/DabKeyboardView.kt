@@ -40,7 +40,7 @@ import uk.co.dbak91.dabboard.engine.spatial.PersonalSpatialCalibrator
  * - Customisable Height (80%..130%), Width (78%..100%), One-Handed Left/Right docking
  * - Live translucent 1.5-sigma learned spatial covariance ellipse overlay!
  */
-class DabKeyboardView(
+open class DabKeyboardView(
     context: Context,
     private val spatialCalibrator: PersonalSpatialCalibrator
 ) : View(context) {
@@ -127,10 +127,14 @@ class DabKeyboardView(
     var typeOnPress: Boolean = false
     var directSpatialKeys: Boolean = true
     var holdSymbols: HoldSymbolStyle = HoldSymbolStyle.SUBTLE
-    /** Guided training keeps the letter page and ignores long-press alternates. */
-    var lettersOnly: Boolean = false
+    /** Guided training records every letter press, even a slow one. Appearance is unchanged. */
+    var guidedCapture: Boolean = false
+    /** Lets the sweet-spot map show another posture than the current screen orientation. */
+    var postureOverride: PostureProfile? = null
         set(value) {
             field = value
+            if (value != null && handMode != value.handMode) handMode = value.handMode
+            requestLayout()
             rebuildVisualKeys()
             invalidate()
         }
@@ -170,7 +174,7 @@ class DabKeyboardView(
 
     private val longPressRunnable = Runnable {
         val btn = pressedButton ?: return@Runnable
-        if (lettersOnly || committedOnPress) return@Runnable
+        if (guidedCapture || committedOnPress) return@Runnable
         if (btn.alternates.isNotEmpty()) {
             longPressTriggered = true
             slidingAlternates = false
@@ -235,11 +239,17 @@ class DabKeyboardView(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec).coerceAtLeast(dp(320))
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val isLandscape = orientation() == Orientation.LANDSCAPE
         val baseDp = if (isLandscape) 186 else 244
         val cap = (resources.displayMetrics.heightPixels * 0.55f).toInt()
         val scaledH = (dp(baseDp) * (heightScalePercent / 100f)).toInt().coerceAtMost(maxOf(cap, dp(150)))
         setMeasuredDimension(w, scaledH + dp(bottomGapDp))
+    }
+
+    private fun orientation() = postureOverride?.orientation ?: if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        Orientation.LANDSCAPE
+    } else {
+        Orientation.PORTRAIT
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -250,12 +260,7 @@ class DabKeyboardView(
     fun rebuildVisualKeys() {
         val w = width.takeIf { it > 0 }?.toFloat() ?: resources.displayMetrics.widthPixels.toFloat()
         val h = height.takeIf { it > 0 }?.let { (it - dp(bottomGapDp)).toFloat() } ?: dpF(244f)
-        val orient = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            Orientation.LANDSCAPE
-        } else {
-            Orientation.PORTRAIT
-        }
-        val posture = PostureProfile(orient, handMode)
+        val posture = PostureProfile(orientation(), handMode)
         currentGeometry = KeyboardLayoutGeometry.buildStandardUkQwerty(
             totalWidthPx = w,
             keyboardBodyHeightPx = h,
@@ -320,15 +325,6 @@ class DabKeyboardView(
             PageMode.NUMPAD -> buildNumpadButtons(left, activeW, rowH, padX, padY)
             PageMode.EMOJI -> buildEmojiButtons(left, activeW, rowH, padX, padY)
             PageMode.CLIPBOARD -> buildClipboardButtons(left, activeW, rowH, padX, padY)
-        }
-        if (lettersOnly) {
-            buttons.removeAll { it.letterChar == null && it.id != "SPACE" && it.id != "BACKSPACE" && it.id != "ENTER" }
-            val space = buttons.indexOfFirst { it.id == "SPACE" }
-            if (space >= 0) {
-                val b = buttons[space]
-                val pw = currentGeometry.keyPitchW
-                buttons[space] = b.copy(rect = RectF(left + 2.55f * pw, b.rect.top, left + 7.45f * pw, b.rect.bottom))
-            }
         }
     }
 
@@ -573,7 +569,7 @@ class DabKeyboardView(
         }
         val hintSize = spF(if (subtleHints && !highContrast) 8.5f else 10f)
         val hintInset = dpF(if (subtleHints) 4.5f else 5f)
-        val drawHints = holdSymbols != HoldSymbolStyle.HIDDEN && !largeLabels && labelSizePercent <= 110 && !lettersOnly
+        val drawHints = holdSymbols != HoldSymbolStyle.HIDDEN && !largeLabels && labelSizePercent <= 110
 
         bgPaint.color = bgColor
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
@@ -600,7 +596,6 @@ class DabKeyboardView(
             val label = when {
                 btn.letterChar != null && btn.letterChar.isLetter() ->
                     if (isUpper) btn.primaryLabel.uppercase() else btn.primaryLabel.lowercase()
-                btn.id == "SPACE" && lettersOnly -> "Space"
                 btn.id == "SHIFT" && shiftState == ShiftState.CAPS_LOCK -> "⇪"
                 else -> btn.primaryLabel
             }
@@ -640,7 +635,7 @@ class DabKeyboardView(
             drawAlternatesPopup(canvas, altBtn)
         } else {
             val pBtn = pressedButton
-            if (pBtn != null && !pBtn.isFunctional && pBtn.id != "SPACE" && !lettersOnly) {
+            if (pBtn != null && !pBtn.isFunctional && pBtn.id != "SPACE") {
                 drawKeyPreviewPopup(canvas, pBtn, isUpper)
             }
         }
@@ -769,7 +764,7 @@ class DabKeyboardView(
                         selectedAlternateIndex = sel
                         invalidate()
                     }
-                } else if (!backspaceRepeating && !committedOnPress && !lettersOnly) {
+                } else if (!backspaceRepeating && !committedOnPress && !guidedCapture) {
                     // Small rolls keep the original key; a deliberate slide changes it.
                     if (kotlin.math.hypot(x - downX, y - downY) > currentGeometry.keyPitchW * 0.75f) {
                         handler.removeCallbacks(longPressRunnable)
@@ -805,7 +800,7 @@ class DabKeyboardView(
         committedOnPress = false
         activeAlternatesButton = null
         pressedButton = findButtonForTouch(downX, downY)?.let { hit ->
-            if (pageMode == PageMode.LETTERS && hit.letterChar != null && directSpatialKeys && !lettersOnly) {
+            if (pageMode == PageMode.LETTERS && hit.letterChar != null && directSpatialKeys) {
                 val resolved = spatialCalibrator.resolveTapKey(downX, downY, currentGeometry)
                 buttons.firstOrNull { it.letterChar == resolved } ?: hit
             } else hit
@@ -855,18 +850,8 @@ class DabKeyboardView(
     }
 
     private fun findButtonForTouch(x: Float, y: Float): VisualButton? {
-        val hit = findVisualButtonAt(x, y)
-        if (hit == null && lettersOnly) {
-            val near = currentGeometry.findGeometricNearestKey(x, y)
-            return buttons.firstOrNull { it.letterChar == near.char }
-        }
-        val btn = hit ?: return null
+        val btn = findVisualButtonAt(x, y) ?: return null
         if (pageMode != PageMode.LETTERS || btn.letterChar != null) return btn
-        if (lettersOnly) {
-            if (btn.id == "SPACE" || btn.id == "ENTER" || btn.id == "BACKSPACE") return btn
-            val near = currentGeometry.findGeometricNearestKey(x, y)
-            return buttons.firstOrNull { it.letterChar == near.char } ?: btn
-        }
         if (!directSpatialKeys) return btn
         // A letter-trained user whose touches land low can clip the top of the space row.
         val g = currentGeometry
@@ -885,7 +870,14 @@ class DabKeyboardView(
         return btn
     }
 
+    /** When set, keyboard presses pick a key to inspect instead of typing. */
+    var inspectListener: ((Char) -> Unit)? = null
+
     private fun activate(btn: VisualButton, x: Float, y: Float, assisted: Boolean = false) {
+        inspectListener?.let { inspect ->
+            btn.letterChar?.let(inspect)
+            return
+        }
         val now = android.os.SystemClock.uptimeMillis()
         if (debounceTaps && !assisted && btn.id == lastKeyId && now - lastKeyTime < 300L && btn.id != "SHIFT") return
         lastKeyId = btn.id
@@ -894,7 +886,7 @@ class DabKeyboardView(
         if (pageMode == PageMode.LETTERS && btn.letterChar != null) {
             val isUpper = (shiftState != ShiftState.LOWER)
             val nearestGeom = currentGeometry.findGeometricNearestKey(x, y)
-            val resolved = if (directSpatialKeys && !assisted && !lettersOnly) {
+            val resolved = if (directSpatialKeys && !assisted) {
                 spatialCalibrator.resolveTapKey(x, y, currentGeometry)
             } else nearestGeom.char
             val tap = TapEvent(
@@ -931,7 +923,6 @@ class DabKeyboardView(
             btn.id == "ENTER" -> actionListener?.onEnterPressed()
             btn.id == "SYM_COMMA" -> actionListener?.onLiteralSymbol(",")
             btn.id == "SYM_DOT" -> actionListener?.onLiteralSymbol(".")
-            lettersOnly -> {}
             btn.id == "MODE_SYM1" -> pageMode = PageMode.SYMBOLS_1
             btn.id == "MODE_SYM2" -> pageMode = PageMode.SYMBOLS_2
             btn.id == "MODE_LETTERS" -> pageMode = PageMode.LETTERS
