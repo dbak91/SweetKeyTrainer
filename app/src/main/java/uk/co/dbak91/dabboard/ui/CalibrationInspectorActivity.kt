@@ -433,14 +433,9 @@ class CalibrationInspectorActivity : Activity() {
         private val ovalRect = RectF()
 
         init {
-            val s = runtime.settings
-            applySettings(s.copy(showSpatialOverlayOnKeys = false, bottomGapDp = 0))
+            // The map is always drawn on the dark keyboard so the sweet spots stay easy to read.
+            applySettings(runtime.settings.copy(showSpatialOverlayOnKeys = false, bottomGapDp = 0, darkTheme = true, highContrast = false))
             postureOverride = posture
-            if (!s.darkTheme && !s.highContrast) {
-                ellipseStroke.color = Color.parseColor("#B45309")
-                scatterPaint.color = Color.argb(200, 2, 132, 199)
-                borderPaint.color = Color.parseColor("#0369A1")
-            }
             inspectListener = { c -> currentGeometry.keyFor(c)?.let(::select) }
         }
 
