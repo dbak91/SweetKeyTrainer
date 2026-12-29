@@ -9,6 +9,7 @@ import uk.co.dbak91.dabboard.engine.model.KeyboardLayoutGeometry
 import uk.co.dbak91.dabboard.engine.model.SuggestionCandidate
 import uk.co.dbak91.dabboard.engine.model.TapEvent
 import uk.co.dbak91.dabboard.engine.spatial.PersonalSpatialCalibrator
+import uk.co.dbak91.dabboard.engine.spatial.TapScores
 import kotlin.math.max
 
 /**
@@ -85,47 +86,67 @@ class HybridTypingDecoder(
         }
 
         // 1. Score every physical tap against all keys using NIW 2x2 covariance model
-        val perTapScores = ArrayList<Map<Char, Double>>(taps.size)
+        val perTap = Array(taps.size) { TapScores.empty() }
         val spatialBestBuilder = StringBuilder(taps.size)
         val plausibleFirstChars = HashSet<Char>(8)
         var plausibleMask = 0
+        val keys = geometry.keys
 
-        for ((idx, tap) in taps.withIndex()) {
-            val rawScores = if (tap.hasSpatialData) {
-                spatialCalibrator.scoreTouchAllKeys(tap.x, tap.y, geometry)
-            } else {
-                mapOf(tap.resolvedChar.lowercaseChar() to 0.0)
+        for (idx in taps.indices) {
+            val tap = taps[idx]
+            val scores = perTap[idx]
+            if (!tap.hasSpatialData) {
+                val kc = tap.resolvedChar.lowercaseChar()
+                spatialBestBuilder.append(kc)
+                val ki = TapScores.index(kc)
+                if (ki >= 0) { scores[ki] = 0.0; plausibleMask = plausibleMask or (1 shl ki) }
+                if (idx <= 1) plausibleFirstChars.add(kc)
+                continue
             }
-            val sortedTapKeys = rawScores.entries.sortedByDescending { it.value }
-            val bestTapChar = sortedTapKeys.firstOrNull()?.key ?: tap.geometricChar.lowercaseChar()
+            val raw = rawTapScores(tap, geometry)
+            // The seven most likely keys, best first.
+            val top = IntArray(7) { -1 }
+            for (k in raw.indices) {
+                val s = raw[k]
+                var p = 6
+                if (top[6] >= 0 && s <= raw[top[6]]) continue
+                while (p > 0 && (top[p - 1] < 0 || s > raw[top[p - 1]])) { top[p] = top[p - 1]; p-- }
+                top[p] = k
+            }
+            val bestKey = keys[top[0]]
+            val bestTapChar = bestKey.char
             spatialBestBuilder.append(bestTapChar)
-            val topScore = sortedTapKeys.firstOrNull()?.value ?: 0.0
+            val topScore = raw[top[0]]
 
-            val scores = HashMap<Char, Double>(rawScores.size * 4 / 3 + 2)
-            for (e in sortedTapKeys) {
-                val miss = topScore - e.value
+            for (k in raw.indices) {
+                val key = keys[k]
+                val miss = topScore - raw[k]
                 val shaped = if (slipSlack >= 1.0 || miss <= 1.0) miss else {
-                    val distance = geometry.keyDistance(bestTapChar, e.key).coerceAtMost(6.0)
+                    val distance = kotlin.math.hypot(
+                        ((bestKey.cx - key.cx) / geometry.keyPitchW).toDouble(),
+                        ((bestKey.cy - key.cy) / geometry.keyPitchH).toDouble()
+                    ).coerceAtMost(6.0)
                     val ceiling = 2.9 + (distance - 1.0).coerceAtLeast(0.0) * 2.0
                     val soft = 1.0 + (miss - 1.0) * slipSlack
                     // Mix the tight learned model with a slip ceiling; valid rare words keep more of it.
                     if (isUnknown) minOf(soft, ceiling) else 0.5 * (soft + minOf(soft, ceiling))
                 }
-                scores[e.key] = -shaped.coerceAtMost(8.0)
+                val ki = TapScores.index(key.char)
+                if (ki >= 0) scores[ki] = -shaped.coerceAtMost(8.0)
             }
-            perTapScores.add(scores)
 
-            for (rank in 0 until minOf(7, sortedTapKeys.size)) {
-                val entry = sortedTapKeys[rank]
-                if (rank == 0 || (topScore - entry.value) <= 9.0) {
-                    val kc = entry.key.lowercaseChar()
+            for (rank in 0 until 7) {
+                val k = top[rank]
+                if (k < 0) break
+                if (rank == 0 || (topScore - raw[k]) <= 9.0) {
+                    val kc = keys[k].char.lowercaseChar()
                     if (idx == 0 || idx == 1) plausibleFirstChars.add(kc)
-                    if (kc in 'a'..'z') plausibleMask = plausibleMask or (1 shl (kc - 'a'))
-                    else if (kc == '-') plausibleMask = plausibleMask or (1 shl 26)
-                    else if (kc == '\'') plausibleMask = plausibleMask or (1 shl 27)
+                    val ki = TapScores.index(kc)
+                    if (ki >= 0) plausibleMask = plausibleMask or (1 shl ki)
                 }
             }
         }
+        val perTapScores = TapScores(perTap)
         plausibleFirstChars.add(lowerLiteral[0])
         if (lowerLiteral.length > 1) plausibleFirstChars.add(lowerLiteral[1])
         plausibleMask = plausibleMask or BritishLexicon.computeCharMask(lowerLiteral)
@@ -178,13 +199,12 @@ class HybridTypingDecoder(
         }
 
         // Personal trusted vocabulary matches (exact, edit-distance <= 2, or prefix)
-        for (pEntry in personalProfile.getTrustedPersonalWords()) {
-            if (lexicon.contains(pEntry.lowerWord) && !personalProfile.isUserProtectedWord(pEntry.lowerWord)) continue
-            // A single undo protects that spelling; correcting other typos towards it takes repeated use.
-            if (!pEntry.explicitlyApproved && pEntry.revertedFromAutocorrectCount > 0 && pEntry.longTermCount < 3) continue
-            val dl = BritishLexicon.boundedDamerauLevenshtein(lowerLiteral, pEntry.lowerWord, 2)
-            val dlSpatial = BritishLexicon.boundedDamerauLevenshtein(spatialBestLiteral, pEntry.lowerWord, 2)
-            if (dl <= 2 || dlSpatial <= 2 || pEntry.lowerWord.startsWith(lowerLiteral)) {
+        for (pEntry in personalProfile.correctionTargets(lexicon::contains)) {
+            val pw = pEntry.lowerWord
+            if (pw.startsWith(lowerLiteral) ||
+                BritishLexicon.boundedDamerauLevenshtein(lowerLiteral, pw, 2) <= 2 ||
+                (spatialBestLiteral != lowerLiteral && BritishLexicon.boundedDamerauLevenshtein(spatialBestLiteral, pw, 2) <= 2)
+            ) {
                 registerSeed(pEntry.canonicalWord, personalPrior(pEntry.longTermCount, pEntry.explicitlyApproved), "personal")
             }
         }
@@ -211,7 +231,8 @@ class HybridTypingDecoder(
 
         val ranked = ArrayList<SuggestionCandidate>(candidatePool.size)
         val committable = ArrayList<SuggestionCandidate>(candidatePool.size)
-        val literalSpatial = spatialCalibrator.scoreWordAgainstTaps(lowerLiteral, perTapScores)
+        val literalSpatial = perTapScores.score(lowerLiteral)
+        val contextScore = trigramModel.contextScorer(prev1, prev2)
         for ((lw, seed) in candidatePool) {
             val isExactLit = lw == lowerLiteral
 
@@ -224,9 +245,9 @@ class HybridTypingDecoder(
 
             var source = if (seed.source == "completion") "lexicon" else seed.source
             val wholeWordScore = if (source == "abbreviation") {
-                spatialCalibrator.scoreWordAgainstTaps(lowerLiteral, perTapScores)
+                literalSpatial
             } else {
-                spatialCalibrator.scoreWordAgainstTaps(lw, perTapScores)
+                perTapScores.score(lw)
             }
             var spatialScore = wholeWordScore
             if (!isExactLit && lw.length > taps.size && lw.startsWith(lowerLiteral) && seed.lexLogProb > -11.0 &&
@@ -241,7 +262,7 @@ class HybridTypingDecoder(
             }
 
             val lexPrior = seed.lexLogProb
-            val observed = trigramModel.observedScore(lw, prev1, prev2)
+            val observed = contextScore(lw)
             val ngramLp = observed ?: (lexPrior - 0.9)
             val contextLift = if (observed != null && (prev1 != null || observed > -4.0)) {
                 ((observed - lexPrior) * 0.35).coerceIn(0.0, 2.0)
@@ -330,6 +351,82 @@ class HybridTypingDecoder(
             tier2NeuralApplied = neuralScores.isNotEmpty(),
             tier2LatencyMs = if (neuralScores.isNotEmpty()) max(0.01, totalMs - tier1Ms) else 0.0
         )
+    }
+
+    private class RawTap(val tap: TapEvent, val geometry: KeyboardLayoutGeometry, val version: Int, val scores: DoubleArray)
+    private val rawTaps = ArrayDeque<RawTap>()
+
+    /** Earlier taps of the same word keep their scores between keystrokes. */
+    private fun rawTapScores(tap: TapEvent, geometry: KeyboardLayoutGeometry): DoubleArray {
+        val version = spatialCalibrator.version
+        synchronized(rawTaps) {
+            for (r in rawTaps) if (r.tap.x == tap.x && r.tap.y == tap.y && r.geometry === geometry && r.version == version) return r.scores
+        }
+        val scores = spatialCalibrator.scoreTouchArray(tap.x, tap.y, geometry)
+        synchronized(rawTaps) {
+            if (rawTaps.size >= 32) rawTaps.removeFirst()
+            rawTaps.addLast(RawTap(tap, geometry, version, scores))
+        }
+        return scores
+    }
+
+    /**
+     * When a press on Shift may have been meant for a nearby letter, offers the word that letter would make.
+     * "Nd" becomes "and" when the Shift press sat just under the A.
+     */
+    fun recoverShiftSlip(
+        result: DecodeResult,
+        taps: List<TapEvent>,
+        shift: TapEvent,
+        index: Int,
+        geometry: KeyboardLayoutGeometry,
+        contextWords: List<String>
+    ): DecodeResult {
+        if (index !in taps.indices || taps.size < 2 || !taps[index].isUpperCase) return result
+        val literal = result.literalTyped
+        val lower = literal.lowercase()
+        if (personalProfile.isUserProtectedWord(literal) || personalProfile.isTrustedWord(literal)) return result
+        if (correctionStateMachine.isTemporarilyLocked(literal)) return result
+        val litEntry = lexicon.lookup(lower)
+        val litLex = litEntry?.let { lexicon.effectiveBritishLogProb(it) } ?: -15.0
+        if (litLex > -10.5) return result
+
+        val prev1 = contextWords.lastOrNull()
+        val prev2 = contextWords.getOrNull(contextWords.size - 2)
+        val posteriors = spatialCalibrator.getPosteriorsForGeometry(geometry)
+        var best: SuggestionCandidate? = null
+        for (k in geometry.keysWithinRadius(shift.x, shift.y, 1.25)) {
+            if (!k.char.isLetter()) continue
+            val word = lower.substring(0, index) + k.char + lower.substring(index)
+            val entry = lexicon.lookup(word) ?: continue
+            if (lexicon.isAmericanOnlyVariant(word)) continue
+            val lex = lexicon.effectiveBritishLogProb(entry)
+            if (lex < -11.0 || lex - litLex < 3.0) continue
+            if (personalProfile.isCorrectionRejected(literal, entry.canonical, prev1)) continue
+            val (u, v) = geometry.toNormalizedOffset(shift.x, shift.y, k)
+            if (u * u + v * v > 1.25 * 1.25) continue
+            val post = posteriors[k.char] ?: continue
+            val spatial = -0.5 * minOf(post.mahalanobisSquared(u, v), 12.0)
+            val ng = trigramModel.observedScore(word, prev1, prev2) ?: (lex - 0.9)
+            val total = spatial + 0.62 * lex + ((ng - lex) * 0.35).coerceIn(0.0, 2.0)
+            if (best == null || total > best.totalScore) {
+                best = SuggestionCandidate(entry.canonical, total, spatial, lex, ng, lex, 0.0, false, false, SHIFT_SLIP)
+            }
+        }
+        val found = best ?: return result
+        val current = result.autoCommitCandidate
+        // A strong ordinary correction of the same letters still wins.
+        if (current != null && current.lexicalLogProb > found.lexicalLogProb + 1.5 &&
+            current.word.length == literal.length) return result
+
+        val auto = aggressiveness != Aggressiveness.OFF &&
+            (aggressiveness != Aggressiveness.CONSERVATIVE || found.lexicalLogProb > -8.0)
+        val cand = found.copy(shouldAutoCommit = auto)
+        val litChip = result.suggestions.firstOrNull { it.isExactLiteral }?.copy(word = literal, shouldAutoCommit = false)
+        val rest = result.suggestions.filter { !it.isExactLiteral && !it.word.equals(cand.word, true) }
+            .map { it.copy(shouldAutoCommit = false) }
+        val strip = if (auto) listOfNotNull(cand, litChip) + rest else listOfNotNull(litChip, cand) + rest
+        return result.copy(suggestions = strip.take(maxOf(3, result.suggestions.size)), autoCommitCandidate = if (auto) cand else null)
     }
 
     /**
@@ -546,8 +643,9 @@ class HybridTypingDecoder(
         val source: String
     )
 
-    private companion object {
-        val LIKELY_CONTRACTIONS: Map<String, String> = listOf(
+    companion object {
+        const val SHIFT_SLIP = "shift-slip"
+        private val LIKELY_CONTRACTIONS: Map<String, String> = listOf(
             "i'm", "i've", "can't", "won't", "don't", "doesn't", "didn't", "isn't", "aren't", "wasn't",
             "weren't", "hasn't", "haven't", "hadn't", "wouldn't", "couldn't", "shouldn't", "you're",
             "you've", "you'll", "they're", "they've", "they'll", "we've", "that's", "what's", "there's",

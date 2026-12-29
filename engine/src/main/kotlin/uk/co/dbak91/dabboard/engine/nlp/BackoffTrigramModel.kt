@@ -44,6 +44,17 @@ class BackoffTrigramModel private constructor(
         return bigramLookup[hash2(p1, word)]
     }
 
+    /** [observedScore] for many words that share one context. */
+    fun contextScorer(prev1: String?, prev2: String?): (String) -> Double? {
+        val p1 = prev1?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: "<bos>"
+        val p2 = prev2?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        val bi = fnv64(p1) xor 0x1F
+        val tri = if (p2 != null) hash2(p2, p1) xor 0x3D else 0L
+        return { word ->
+            (if (p2 != null) trigramLookup[fnv64(word, tri)] else null) ?: bigramLookup[fnv64(word, bi)]
+        }
+    }
+
     /**
      * Predicts top next words when no characters of the next word have been typed yet.
      */

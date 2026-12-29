@@ -17,7 +17,7 @@ import uk.co.dbak91.dabboard.engine.model.SuggestionCandidate
 /**
  * 3-Slot Suggestion & Quick-Action Strip (Section 9):
  * - Displays Undo chip (`↩ "air-frying"`) immediately after an auto-correction.
- * - Displays `+ Add` chip for unfamiliar intentional words.
+ * - Holding the typed word saves it to the user's words.
  * - Displays up to 3 ranked contextual suggestions:
  *     * Tap -> Accept suggestion
  *     * Long-press -> Explicitly Reject & Permanently Block suggestion!
@@ -41,10 +41,8 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
     private var darkTheme: Boolean = true
 
     private val undoChip: TextView
-    private val addDictChip: TextView
     private val slotViews = Array(3) { createSuggestionSlotView(it == 0) }
     private var currentCandidates: List<SuggestionCandidate> = emptyList()
-    private var currentAddableWord: String? = null
 
     private val toolsScroll: HorizontalScrollView
     private val incognitoBtn: TextView
@@ -69,14 +67,7 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
             visibility = View.GONE
             setOnClickListener { listener?.onUndoLastAutoCorrection() }
         }
-        addDictChip = createActionPill("+ Save").apply {
-            visibility = View.GONE
-            setOnClickListener {
-                currentAddableWord?.let { w -> listener?.onAddCurrentWordToDictionary(w) }
-            }
-        }
         mainRow.addView(undoChip)
-        mainRow.addView(addDictChip)
 
         // 3 equal-weight suggestion slots
         val slotsContainer = LinearLayout(context).apply {
@@ -166,7 +157,6 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
     fun renderSuggestions(
         candidates: List<SuggestionCandidate>,
         undoOriginalLiteral: String?,
-        addableOovWord: String?,
         isSensitiveField: Boolean,
         notice: String? = null
     ) {
@@ -174,14 +164,13 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
         slotViews[1].visibility = if (message != null) View.GONE else View.VISIBLE
         slotViews[2].visibility = if (message != null) View.GONE else View.VISIBLE
         toolsScroll.visibility = if (message == null && candidates.isNotEmpty() && candidates.any { it.isExactLiteral } || !undoOriginalLiteral.isNullOrBlank()) View.GONE else View.VISIBLE
-        for (tv in slotViews) {
-            tv.contentDescription = null
-            tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        }
         if (message != null) {
+            for (tv in slotViews) {
+                tv.contentDescription = null
+                tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            }
             currentCandidates = emptyList()
             undoChip.visibility = View.GONE
-            addDictChip.visibility = View.GONE
             slotViews[0].text = message
             slotViews[0].alpha = 1f
             return
@@ -195,28 +184,23 @@ class SuggestionStripView(context: Context) : LinearLayout(context) {
             undoChip.visibility = View.GONE
         }
 
-        currentAddableWord = addableOovWord
-        if (!addableOovWord.isNullOrBlank() && undoOriginalLiteral.isNullOrBlank()) {
-            addDictChip.text = "+ Save"
-            addDictChip.contentDescription = "Save $addableOovWord to your words"
-            addDictChip.visibility = View.VISIBLE
-        } else {
-            addDictChip.visibility = View.GONE
-        }
-
         currentCandidates = candidates.take(3)
         for (i in 0 until 3) {
             val cand = currentCandidates.getOrNull(i)
             val tv = slotViews[i]
             if (cand != null) {
-                tv.text = cand.word
-                tv.typeface = if (cand.shouldAutoCommit || i == 0) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                tv.alpha = 1.0f
-                tv.contentDescription = if (cand.shouldAutoCommit) "${cand.word}, will replace on space" else cand.word
+                if (tv.text.toString() != cand.word) tv.text = cand.word
+                val face = if (cand.shouldAutoCommit || i == 0) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                if (tv.typeface !== face) tv.typeface = face
+                if (tv.alpha != 1.0f) tv.alpha = 1.0f
+                if (tv.importantForAccessibility != View.IMPORTANT_FOR_ACCESSIBILITY_AUTO) tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                val desc = if (cand.shouldAutoCommit) "${cand.word}, will replace on space" else cand.word
+                if (tv.contentDescription != desc) tv.contentDescription = desc
             } else {
-                tv.text = ""
-                tv.alpha = 0.4f
-                tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                if (tv.text.isNotEmpty()) tv.text = ""
+                if (tv.alpha != 0.4f) tv.alpha = 0.4f
+                if (tv.contentDescription != null) tv.contentDescription = null
+                if (tv.importantForAccessibility != View.IMPORTANT_FOR_ACCESSIBILITY_NO) tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
         }
     }

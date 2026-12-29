@@ -240,12 +240,17 @@ class PersonalSpatialCalibrator(
     private val keyStatesByPosture = HashMap<PostureProfile, HashMap<Char, PerKeyNiwState>>()
     private val zoneStatsByPosture = HashMap<PostureProfile, HashMap<ThumbZone, DecayedBivariateStats>>()
     private val cachedPosteriors = HashMap<PostureProfile, HashMap<Char, KeyGaussianPosterior>>()
+    private val cachedFor = HashMap<PostureProfile, KeyboardLayoutGeometry>()
     private val recentTelemetry = ArrayDeque<TouchObservation>(256)
 
     var totalConfirmedObservations: Int = 0
         private set
 
     var calibrationSessionsCompleted: Int = 0
+
+    /** Changes whenever the learned letter positions are rebuilt. */
+    @Volatile var version = 0
+        private set
 
     // Confusion matrix counter: pair(intendedChar, initialGeometricChar) -> count
     private val confusionCounts = HashMap<Pair<Char, Char>, Int>()
@@ -271,6 +276,21 @@ class PersonalSpatialCalibrator(
                 defaultLogLikelihood(u, v)
             }
             out[k.char] = ll
+        }
+        return out
+    }
+
+    /** Same scores as [scoreTouchAllKeys], laid out in [KeyboardLayoutGeometry.keys] order. */
+    @Synchronized
+    fun scoreTouchArray(x: Float, y: Float, geometry: KeyboardLayoutGeometry): DoubleArray {
+        val posteriors = ensurePosteriors(geometry)
+        val keys = geometry.keys
+        val out = DoubleArray(keys.size)
+        for (i in keys.indices) {
+            val k = keys[i]
+            val u = ((x - k.cx) / geometry.keyPitchW).toDouble()
+            val v = ((y - k.cy) / geometry.keyPitchH).toDouble()
+            out[i] = posteriors[k.char]?.logLikelihood(u, v) ?: defaultLogLikelihood(u, v)
         }
         return out
     }
@@ -409,7 +429,8 @@ class PersonalSpatialCalibrator(
         }
 
         totalConfirmedObservations += 1
-        cachedPosteriors.remove(posture) // Invalidate posture cache so next tap uses updated NIW posterior
+        if (totalConfirmedObservations % 32 == 0) controls.invalidate()
+        version++; cachedPosteriors.remove(posture) // Invalidate posture cache so next tap uses updated NIW posterior
 
         val wpm = if (interKeyMs in 30..1500) (12000.0 / interKeyMs) else 0.0
         val obs = TouchObservation(
@@ -459,20 +480,147 @@ class PersonalSpatialCalibrator(
     @Synchronized
     fun resetKey(keyChar: Char, posture: PostureProfile? = null) {
         val lc = keyChar.lowercaseChar()
+        controls.forgetLetter(lc, posture)
         if (posture != null) {
             keyStatesByPosture[posture]?.remove(lc)
-            cachedPosteriors.remove(posture)
+            version++; cachedPosteriors.remove(posture)
         } else {
             keyStatesByPosture.values.forEach { it.remove(lc) }
-            cachedPosteriors.clear()
+            version++; cachedPosteriors.clear()
         }
+    }
+
+    private val controls = ControlKeyModel()
+
+    @Synchronized
+    fun recordControlTouch(spec: ControlSpec, x: Float, y: Float, geometry: KeyboardLayoutGeometry, weight: Double = 0.8) {
+        val (u, v) = spec.offset(x, y, geometry)
+        controls.observe(spec.key, u, v, geometry.posture, weight)
+    }
+
+    /** A press that landed on [key] was really meant for [letter]. */
+    @Synchronized
+    fun recordControlSlip(key: ControlKey, letter: Char, x: Float, y: Float, geometry: KeyboardLayoutGeometry) {
+        val c = letter.lowercaseChar()
+        val k = geometry.keyFor(c) ?: return
+        val (u, v) = geometry.toNormalizedOffset(x, y, k)
+        if (u * u + v * v > 2.6) return
+        controls.slip(key, c, geometry.posture, u, v)
+        recordConfirmedTouch(x, y, c, geometry, wasDeletedAndRetyped = true)
+    }
+
+    /** A press that landed on [from] was really meant for [to]. */
+    @Synchronized
+    fun recordControlSwap(from: ControlKey, to: ControlSpec, x: Float, y: Float, geometry: KeyboardLayoutGeometry) {
+        val (u, v) = to.offset(x, y, geometry)
+        controls.swap(from, to.key, geometry.posture, u, v)
+        controls.observe(to.key, u, v, geometry.posture, 1.3)
+    }
+
+    @Synchronized
+    fun controlSamples(key: ControlKey, posture: PostureProfile) = controls.samples(key, posture)
+
+    @Synchronized
+    fun controlPosterior(key: ControlKey, posture: PostureProfile): KeyGaussianPosterior {
+        val zone = when (key) {
+            ControlKey.SHIFT, ControlKey.SYMBOLS, ControlKey.COMMA -> ThumbZone.LEFT_HAND
+            ControlKey.BACKSPACE, ControlKey.DOT, ControlKey.ENTER -> ThumbZone.RIGHT_HAND
+            ControlKey.SPACE -> null
+        }
+        val z = zone?.let { zoneStatsByPosture[posture]?.get(it) }
+        if (z == null || z.effectiveN < 15.0) return controls.posterior(key, posture)
+        val shrink = min(0.5, z.effectiveN / (z.effectiveN + 25.0))
+        return controls.posterior(key, posture, (z.meanU * shrink).coerceIn(-0.25, 0.25), (z.meanV * shrink).coerceIn(-0.25, 0.25))
+    }
+
+    /** Shared-spread score so a very tight key cannot outvote its neighbours. */
+    private fun fit(post: KeyGaussianPosterior, u: Double, v: Double): Double {
+        val du = u - post.muU
+        val dv = v - post.muV
+        val su = sqrt(post.varU).coerceIn(0.3, 0.5)
+        val sv = sqrt(post.varV).coerceIn(0.3, 0.5)
+        return -0.5 * (du * du / (su * su) + dv * dv / (sv * sv))
+    }
+
+    private fun slipBonus(slip: ControlKeyModel.Slip?, u: Double, v: Double): Double {
+        if (slip == null) return 0.0
+        val su = u - slip.u
+        val sv = v - slip.v
+        val near = 1.0 - min(1.0, (su * su + sv * sv) / 0.2)
+        return near * min(2.4, 0.7 * slip.count)
+    }
+
+    /**
+     * Decides whether a touch belongs to a letter or a control key.
+     * [hit] is the control key under the finger, or null when the finger is on a letter.
+     */
+    @Synchronized
+    fun resolveWithControls(x: Float, y: Float, geometry: KeyboardLayoutGeometry, hit: ControlSpec?, all: List<ControlSpec>): ResolvedTouch {
+        val posture = geometry.posture
+        val posteriors = ensurePosteriors(geometry)
+        fun controlFit(s: ControlSpec): Double {
+            val (u, v) = s.offset(x, y, geometry)
+            return fit(controlPosterior(s.key, posture), u, v)
+        }
+
+        if (hit != null) {
+            val own = controlPosterior(hit.key, posture)
+            val (u, v) = hit.offset(x, y, geometry)
+            val du = u - own.muU
+            val dv = v - own.muV
+            // The heart of every control key always belongs to it.
+            if (du * du + dv * dv < 0.28 * 0.28 || u * u + v * v < 0.22 * 0.22) return ResolvedTouch(null, hit.key)
+            val ownScore = fit(own, u, v)
+
+            var bestLetter: Char? = null
+            var bestGain = 0.0
+            for (k in geometry.keysWithinRadius(x, y, 1.5)) {
+                val post = posteriors[k.char] ?: continue
+                val slip = controls.slipFor(hit.key, k.char, posture)
+                if (post.rawObservationCount < COVERAGE_SAMPLES && slip == null) continue
+                val (lu, lv) = geometry.toNormalizedOffset(x, y, k)
+                val gain = fit(post, lu, lv) + slipBonus(slip, lu, lv) - ownScore - 0.8
+                if (gain > bestGain) { bestGain = gain; bestLetter = k.char }
+            }
+            if (bestLetter != null) return ResolvedTouch(bestLetter, null)
+
+            var bestControl: ControlKey? = null
+            for (o in all) {
+                if (o.key == hit.key) continue
+                val swap = controls.swapFor(hit.key, o.key, posture)
+                if (swap == null && controls.samples(o.key, posture) < COVERAGE_SAMPLES) continue
+                val (ou, ov) = o.offset(x, y, geometry)
+                if (ou * ou + ov * ov > 1.0) continue
+                val gain = controlFit(o) + slipBonus(swap, ou, ov) - ownScore - 0.8
+                if (gain > bestGain) { bestGain = gain; bestControl = o.key }
+            }
+            if (bestControl != null) return ResolvedTouch(null, bestControl)
+            return ResolvedTouch(null, hit.key)
+        }
+
+        val letter = resolveTapKey(x, y, geometry)
+        val k = geometry.keyFor(letter) ?: return ResolvedTouch(letter, null)
+        val post = posteriors[letter] ?: return ResolvedTouch(letter, null)
+        val (lu, lv) = geometry.toNormalizedOffset(x, y, k)
+        val au = lu - post.muU
+        val av = lv - post.muV
+        if (au * au + av * av < 0.28 * 0.28) return ResolvedTouch(letter, null)
+        val ls = fit(post, lu, lv)
+        for (o in all) {
+            if (controls.samples(o.key, posture) < COVERAGE_SAMPLES) continue
+            val (ou, ov) = o.offset(x, y, geometry)
+            if (ou * ou + ov * ov > 0.9) continue
+            if (controlFit(o) - ls > 1.0) return ResolvedTouch(null, o.key)
+        }
+        return ResolvedTouch(letter, null)
     }
 
     @Synchronized
     fun resetAll() {
+        controls.reset()
         keyStatesByPosture.clear()
         zoneStatsByPosture.clear()
-        cachedPosteriors.clear()
+        version++; cachedPosteriors.clear()
         confusionCounts.clear()
         recentTelemetry.clear()
         totalConfirmedObservations = 0
@@ -508,6 +656,7 @@ class PersonalSpatialCalibrator(
         for ((pair, cnt) in confusionCounts) {
             lines.add("CONF\t${pair.first}\t${pair.second}\t$cnt")
         }
+        controls.export(lines)
         return lines
     }
 
@@ -547,6 +696,7 @@ class PersonalSpatialCalibrator(
                     )
                     zoneStatsByPosture.getOrPut(posture) { HashMap() }[zone] = zs
                 }
+                "CTRL", "SLIP", "SWAP" -> controls.import(p)
                 "CONF" -> if (p.size >= 4) {
                     val c1 = p[1].firstOrNull() ?: continue
                     val c2 = p[2].firstOrNull() ?: continue
@@ -554,7 +704,7 @@ class PersonalSpatialCalibrator(
                 }
             }
         }
-        cachedPosteriors.clear()
+        version++; cachedPosteriors.clear()
     }
 
     /**
@@ -622,7 +772,7 @@ class PersonalSpatialCalibrator(
     @Synchronized
     fun markCalibrationSession() {
         calibrationSessionsCompleted += 1
-        cachedPosteriors.clear()
+        version++; cachedPosteriors.clear()
     }
 
     private fun robustFactor(stats: DecayedBivariateStats, u: Double, v: Double): Double {
@@ -670,7 +820,8 @@ class PersonalSpatialCalibrator(
     private fun ensurePosteriors(geometry: KeyboardLayoutGeometry): HashMap<Char, KeyGaussianPosterior> {
         val posture = geometry.posture
         cachedPosteriors[posture]?.let { cached ->
-            if (geometry.keys.all { it.char in cached }) return cached
+            if (cachedFor[posture] === geometry) return cached
+            if (geometry.keys.all { it.char in cached }) { cachedFor[posture] = geometry; return cached }
         }
 
         val built = HashMap<Char, KeyGaussianPosterior>(geometry.keys.size * 4 / 3 + 4)
@@ -706,6 +857,8 @@ class PersonalSpatialCalibrator(
             built[k.char] = post
         }
         cachedPosteriors[posture] = built
+        cachedFor[posture] = geometry
+        version++
         return built
     }
 

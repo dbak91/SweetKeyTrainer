@@ -65,6 +65,7 @@ class PersonalLanguageProfile {
     var learningPaused: Boolean = false
 
     private var decayTick = 0
+    private var targets: List<LearnedWordEntry>? = null
     private val words = HashMap<String, LearnedWordEntry>()
     private val userBigrams = HashMap<Pair<String, String>, Int>()
     private val userAbbreviations = HashMap<String, String>() // e.g. "omw" -> "on my way"
@@ -95,6 +96,7 @@ class PersonalLanguageProfile {
         val clean = word.trim()
         if (clean.isEmpty() || clean.none { it.isLetter() }) return
         val lower = clean.lowercase()
+        targets = null
 
         // Apply the gentle short-term decay in batches to keep each commit cheap.
         if (++decayTick >= 20) {
@@ -163,6 +165,7 @@ class PersonalLanguageProfile {
         val clean = word.trim()
         if (clean.isEmpty()) return
         val lower = clean.lowercase()
+        targets = null
         val entry = words.getOrPut(lower) {
             LearnedWordEntry(canonicalWord = clean, lowerWord = lower)
         }
@@ -217,6 +220,7 @@ class PersonalLanguageProfile {
         }
 
         // Simultaneously promote originalForm as an intentional valid personal word & record contextual bigram!
+        targets = null
         val entry = words.getOrPut(origLower) {
             LearnedWordEntry(canonicalWord = origClean, lowerWord = origLower)
         }
@@ -236,6 +240,7 @@ class PersonalLanguageProfile {
      */
     @Synchronized
     fun isCorrectionRejected(typedLiteral: String, candidateReplacement: String, prevWord: String? = null): Boolean {
+        if (rejectedPairs.isEmpty()) return false
         val key = typedLiteral.trim().lowercase() to candidateReplacement.trim().lowercase()
         val rules = rejectedPairs[key] ?: return false
         val ctx = prevWord?.trim()?.lowercase()
@@ -265,7 +270,7 @@ class PersonalLanguageProfile {
             }
         }
 
-        if (!prevWord.isNullOrBlank()) {
+        if (!prevWord.isNullOrBlank() && userBigrams.isNotEmpty()) {
             val bCnt = userBigrams[prevWord.trim().lowercase() to lower] ?: 0
             if (bCnt > 0) {
                 boost += min(2.8, 0.85 * ln(1.0 + bCnt))
@@ -281,8 +286,9 @@ class PersonalLanguageProfile {
         val from = mistyped.trim().lowercase()
         val to = intended.trim().lowercase()
         if (from == to || !isLearnableTerm(from) || !isLearnableTerm(to)) return
-        val targets = userRepairs.getOrPut(from) { HashMap() }
-        targets[to] = (targets[to] ?: 0) + 1
+        targets = null
+        val fixes = userRepairs.getOrPut(from) { HashMap() }
+        fixes[to] = (fixes[to] ?: 0) + 1
         // The abandoned spelling loses ground unless the user protected it.
         words[from]?.let { e ->
             if (!e.explicitlyApproved && e.revertedFromAutocorrectCount == 0) {
@@ -354,6 +360,19 @@ class PersonalLanguageProfile {
     fun getTrustedPersonalWords(): List<LearnedWordEntry> =
         words.values.filter { it.isTrustedPersonalWord }.sortedByDescending { it.longTermCount }
 
+    /** Trusted spellings worth correcting towards: the user's own terms and protected dictionary words. */
+    @Synchronized
+    fun correctionTargets(isDictionaryWord: (String) -> Boolean): List<LearnedWordEntry> =
+        targets ?: getTrustedPersonalWords().filter { e ->
+            val protectedWord = e.explicitlyApproved || e.revertedFromAutocorrectCount > 0
+            // A single undo protects that spelling; correcting other typos towards it takes repeated use.
+            (protectedWord || !isDictionaryWord(e.lowerWord)) &&
+                !(!e.explicitlyApproved && e.revertedFromAutocorrectCount > 0 && e.longTermCount < 3)
+        }.also { targets = it }
+
+    @Synchronized
+    fun invalidateTargets() { targets = null }
+
     @Synchronized
     fun getAllLearnedWords(): List<LearnedWordEntry> =
         words.values.sortedByDescending { it.confidence }
@@ -397,6 +416,7 @@ class PersonalLanguageProfile {
     @Synchronized
     fun deleteLearnedWord(word: String): Boolean {
         val lower = word.trim().lowercase()
+        targets = null
         val removed = words.remove(lower) != null
         userBigrams.keys.removeIf { it.first == lower || it.second == lower }
         userRepairs.remove(lower)
@@ -412,6 +432,7 @@ class PersonalLanguageProfile {
 
     @Synchronized
     fun resetAll() {
+        targets = null
         words.clear()
         userBigrams.clear()
         userAbbreviations.clear()

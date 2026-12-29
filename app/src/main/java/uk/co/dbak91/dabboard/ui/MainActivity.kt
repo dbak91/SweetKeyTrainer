@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         root.addFull(train)
 
         val learn = card("4. Learn from everyday typing")
-        learn.addFull(text("SweetKey Trainer watches the words you keep, the suggestions you pick and the mistakes you fix, including ones you go back and change later.", 15f, Palette.MUTED))
+        learn.addFull(text("SweetKey Trainer watches the words you keep, the suggestions you pick and the mistakes you fix, including ones you go back and change later. It also learns where you press Shift, Delete, Space and the other keys.", 15f, Palette.MUTED))
         learnSwitch = switch("Everyday learning", !s.pauseLearning) {
             s.pauseLearning = !it
             runtime.saveSettings()
@@ -143,7 +143,7 @@ class MainActivity : Activity() {
                 override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun afterTextChanged(e: Editable?) {
                     removeCallbacks(refreshLearning)
-                    postDelayed(refreshLearning, 400)
+                    postDelayed(refreshLearning, 2000)
                 }
             })
         })
@@ -181,7 +181,7 @@ class MainActivity : Activity() {
             }
         }
         layoutCard.addFull(autoButton)
-        layoutCard.addFull(toggle("Use sweet spots for each letter", s.directSpatialKeys) { s.directSpatialKeys = it })
+        layoutCard.addFull(toggle("Use sweet spots for each key", s.directSpatialKeys) { s.directSpatialKeys = it })
         lateinit var holdButton: Button
         holdButton = button("Hold symbols on keys: ${s.holdSymbols.label}") {
             choose("Hold symbols on keys", HoldSymbolStyle.entries, s.holdSymbols, { it.label }) {
@@ -252,7 +252,13 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        runtime.onSessionLearned = { runOnUiThread(refreshLearning) }
         refresh()
+    }
+
+    override fun onPause() {
+        runtime.onSessionLearned = null
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -312,7 +318,7 @@ class MainActivity : Activity() {
         val everyday = summary.filter { it.key != LearningEvidence.GUIDED_TRAINING && it.value > 0 }
         val waiting = runtime.correctionStateMachine.getRecentSpans().count { it.settle == SettleState.PENDING }
         val lines = everyday.map { "${it.key.label}: ${it.value} taps" }.toMutableList()
-        if (waiting > 0) lines.add("Checking $waiting recent ${if (waiting == 1) "word" else "words"} before learning")
+        if (waiting > 0) lines.add("$waiting ${if (waiting == 1) "word" else "words"} will be learned when you close the keyboard")
         learnStatus.text = when {
             s.incognitoMode -> "Incognito is on, so nothing new is being learned."
             s.pauseLearning -> "Paused. Your existing sweet spots are kept."
@@ -321,7 +327,7 @@ class MainActivity : Activity() {
         }
         val terms = runtime.personalProfile.getTrustedPersonalWords()
             .filter { !runtime.lexicon.contains(it.lowerWord) || runtime.personalProfile.isUserProtectedWord(it.lowerWord) }
-        wordsStatus.text = if (terms.isEmpty()) "Slang and your own spellings, like \"inabit\", are learned as you use them."
+        wordsStatus.text = if (terms.isEmpty()) "Slang and your own spellings, like \"inabit\", are learned as you use them. Hold the word you typed in the suggestion bar to save it straight away."
         else "Your words: " + terms.take(6).joinToString(", ") { it.canonicalWord } +
             if (terms.size > 6) " and ${terms.size - 6} more" else ""
     }

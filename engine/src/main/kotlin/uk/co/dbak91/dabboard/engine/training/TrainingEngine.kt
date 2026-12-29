@@ -64,6 +64,8 @@ class TrainingEngine(
 ) {
     var posture: PostureProfile = PostureProfile()
     private val recentOpen = ArrayDeque<String>()
+    /** Words already asked, oldest first, with the prompt number they last appeared in. */
+    private val askedWords = LinkedHashMap<String, Int>()
     private var generatedCount = 0
     private var sessionTouches = 0
     private val trainingWords: List<String> by lazy {
@@ -71,9 +73,13 @@ class TrainingEngine(
             .flatMap { it.targetText.lowercase().split(' ') }
             .map { it.trim('.', ',', '!', '?') }
             .filter { w -> w.length in 3..8 && w.all { it in 'a'..'z' } }
-        val extraRare = lexicon?.commonWords(1500).orEmpty()
-            .filter { w -> w.any { it in "jqxz" } && lexicon?.isBritishPreferredWord(w) == true }
-        (fromPrompts + extraRare + RARE_KEY_WORDS).distinct()
+        val extra = lexicon?.commonWords(6000).orEmpty()
+            .filter { w -> w.length in 3..8 && (w.any { it in "jqxz" } || lexicon?.isBritishPreferredWord(w) == true) }
+        (fromPrompts + RARE_KEY_WORDS + extra).distinct().filter { it !in SKIPPED_WORDS }
+    }
+    private class TrainingWord(val word: String, val stem: String, val letters: CharArray, val weight: Double)
+    private val trainingIndex: List<TrainingWord> by lazy {
+        trainingWords.map { TrainingWord(it, stem(it), it.toSet().toCharArray(), 1.0 / Math.pow(it.length.toDouble(), 0.7)) }
     }
     private val openPool: List<TrainingPrompt> by lazy {
         prompts.filter { p ->
@@ -228,32 +234,69 @@ class TrainingEngine(
         val chosen = if (generatedCount % 2 == 0 || openPool.isEmpty()) {
             generateCoveragePrompt(needs, focus)
         } else {
-            openPool.filter { it.id !in recentOpen }
+            openPool.filter { it.id !in recentOpen && it.id !in completedPromptIds }
                 .maxByOrNull { p ->
                     val keys = p.targetText.lowercase().filter { it in 'a'..'z' }
                     if (keys.isEmpty()) return@maxByOrNull -1.0
                     val distinct = keys.toSet()
                     val value = distinct.sumOf { needs[it] ?: 0.0 } / Math.sqrt(keys.length.toDouble())
-                    val novelty = if (p.id in completedPromptIds) 0.85 else 1.0
-                    value * novelty
+                    val words = wordsOf(p.targetText).filter { it.length >= 4 }
+                    val fresh = if (words.isEmpty()) 1.0 else words.sumOf { freshness(it) } / words.size
+                    value * fresh
                 } ?: generateCoveragePrompt(needs, focus)
         }
-        recentOpen.addLast(chosen.id)
-        if (recentOpen.size > 40) recentOpen.removeFirst()
+        remember(chosen)
         return chosen
+    }
+
+    private fun wordsOf(text: String): List<String> =
+        text.lowercase().split(Regex("[^a-z]+")).filter { it.length >= 3 }
+
+    private fun remember(p: TrainingPrompt) {
+        recentOpen.remove(p.id)
+        recentOpen.addLast(p.id)
+        if (recentOpen.size > 200) recentOpen.removeFirst()
+        for (w in wordsOf(p.targetText)) {
+            val k = stem(w)
+            askedWords.remove(k)
+            askedWords[k] = generatedCount
+        }
+        while (askedWords.size > ASKED_LIMIT) askedWords.remove(askedWords.keys.first())
+    }
+
+    /** Groups close forms such as "quick" and "quickly" or "box" and "boxes". */
+    private fun stem(w: String): String {
+        for (suffix in SUFFIXES) {
+            if (w.length - suffix.length >= 3 && w.endsWith(suffix)) return w.dropLast(suffix.length).removeSuffix("e").take(5)
+        }
+        return w.removeSuffix("e").take(5)
+    }
+
+    /** 1 for a word never asked; words asked lately are held back and recover slowly. */
+    private fun freshness(w: String) = freshnessOf(stem(w))
+
+    private fun freshnessOf(key: String): Double {
+        val at = askedWords[key] ?: return 1.0
+        val age = (generatedCount - at).coerceAtLeast(0)
+        return if (age < REPEAT_GAP) 0.02 else 0.3 + 0.4 * ((age - REPEAT_GAP) / 400.0).coerceAtMost(1.0)
     }
 
     private fun generateCoveragePrompt(needs: Map<Char, Double>, focus: List<Char>): TrainingPrompt {
         val remaining = HashMap(needs)
         val words = ArrayList<String>(3)
-        val recentText = recentOpen.joinToString(" ")
+        val taken = HashSet<String>()
         repeat(3) {
-            val best = trainingWords
-                .filter { it !in words && !recentText.contains(it) }
-                .maxByOrNull { w ->
-                    w.toSet().sumOf { (remaining[it] ?: 0.0) * (if (it in focus) 2.0 else 1.0) } /
-                        Math.pow(w.length.toDouble(), 0.7)
-                } ?: return@repeat
+            var best: String? = null
+            var bestScore = -1.0
+            for (t in trainingIndex) {
+                if (t.stem in taken) continue
+                var s = 0.0
+                for (c in t.letters) s += (remaining[c] ?: 0.0) * (if (c in focus) 2.0 else 1.0)
+                s *= t.weight * freshnessOf(t.stem)
+                if (s > bestScore) { bestScore = s; best = t.word }
+            }
+            if (best == null) return@repeat
+            taken.add(stem(best))
             words.add(best)
             for (c in best) remaining[c] = (remaining[c] ?: 0.0) * 0.5
         }
@@ -357,6 +400,10 @@ class TrainingEngine(
                     "${h.calibratedCharAccuracy}\t${h.wordAccuracy}\t${h.wpm}\t${h.durationMs}\t${h.timestampMs}"
             )
         }
+        if (generatedCount > 0) {
+            lines.add("ASKED\t$generatedCount\t${recentOpen.joinToString(",")}\t" +
+                askedWords.entries.joinToString(",") { "${it.key}:${it.value}" })
+        }
         return lines
     }
 
@@ -368,6 +415,10 @@ class TrainingEngine(
     fun importProgressLines(lines: Iterable<String>) {
         completedPromptIds.clear()
         history.clear()
+        recentOpen.clear()
+        askedWords.clear()
+        generatedCount = 0
+        var restoredAsked = false
         activeSessionMode = null
         activeQueue.clear()
         activeQueueIndex = 0
@@ -404,12 +455,36 @@ class TrainingEngine(
                         )
                     )
                 }
+                "ASKED" -> if (p.size >= 4) {
+                    restoredAsked = true
+                    generatedCount = p[1].toIntOrNull() ?: 0
+                    recentOpen.clear()
+                    p[2].split(',').filter { it.isNotEmpty() }.forEach { recentOpen.addLast(it) }
+                    askedWords.clear()
+                    for (e in p[3].split(',')) {
+                        val i = e.indexOf(':')
+                        if (i > 0) askedWords[e.substring(0, i)] = e.substring(i + 1).toIntOrNull() ?: 0
+                    }
+                }
+            }
+        }
+        if (!restoredAsked) {
+            // Older saves only kept finished prompts.
+            for (h in history) {
+                if (h.stage == TrainingStage.STAGE_G) continue
+                val prompt = promptById(byId, h.promptId) ?: continue
+                generatedCount++
+                remember(prompt)
             }
         }
     }
 
     companion object {
         private const val GENERATED_PREFIX = "G_"
+        private const val ASKED_LIMIT = 1500
+        private const val REPEAT_GAP = 150
+        private val SKIPPED_WORDS = setOf("chequing", "sex", "sexy", "sexual")
+        private val SUFFIXES = listOf("ing", "est", "ly", "ed", "es", "er", "s")
         const val MIN_SESSION_TOUCHES = 20
         private val RARE_KEY_WORDS = listOf(
             "queue", "quiet", "quick", "quilt", "quiz", "zebra", "zone", "frozen", "lazy", "breeze",

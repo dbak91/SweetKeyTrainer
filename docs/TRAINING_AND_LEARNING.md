@@ -3,11 +3,13 @@
 ## Workflows
 
 1. **Setup.** The home screen walks through enabling SweetKey Trainer and choosing it as the keyboard.
-2. **Stop-any-time training.** Training shows the full keyboard with the user's own theme and layout, and the sweet-spot map is drawn over that same keyboard. Short phrases target the keys with the least evidence. Each tap is matched to the character in the phrase. Stopping, Back or leaving the screen saves progress, including a partly typed word, and training resumes later. Quick, full, daily, stage and free-typing modes remain available.
+2. **Stop-any-time training.** Training shows the full keyboard with the user's own theme and layout, and the sweet-spot map is drawn over that same keyboard. Short phrases target the keys with the least evidence, and words already asked are remembered across sessions so they are not repeated. Each tap is matched to the character in the phrase. Stopping, Back or leaving the screen saves progress, including a partly typed word, and training resumes later. Quick, full, daily, stage and free-typing modes remain available.
 3. **Everyday learning.** On by default and can be paused.
-   - Each committed word waits about four words before it teaches anything.
+   - Committed words are held in memory for the whole typing session.
    - Accepted words, chosen suggestions, kept autocorrections, retyped keys, undone corrections and words fixed later are all evidence, each with its own confidence.
    - Rephrasing, deleted text and unknown spellings do not train the touch model until the spelling is confirmed.
+   - Shift, Delete, Symbols, comma, Space, full stop and Enter on the letter page are learned during everyday typing only. A press that is undone and replaced by a neighbouring key moves that boundary. An accidental Shift can also be read as the nearby letter, so "Nd" becomes "and". Guided training stays word-based.
+   - When the keyboard closes or the message is sent, the session is checked against the final text, learned in the background and saved.
 4. **Personal lexicon.** Slang and custom spellings become trusted after repeated use, a restored correction, or an explicit save (hold the typed word in the suggestion bar). Trusted terms are kept, completed from prefixes and used as autocorrect targets. Repairs the user makes themselves are remembered for the next time the same typo appears. Word lists can be added in bulk, shared and imported.
 5. **Size.** Keyboard height, width, key size, label size, bottom space and horizontal position have a live preview. Applying a change that moves keys asks whether to reset sweet-spot training or keep it scaled. Personal words are kept either way.
 6. **Space bar and hold symbols.** The space bar is Long by default, with Extra long and a Short layout that has dedicated hyphen and apostrophe keys. On the longer layouts, hold comma for a hyphen and full stop for an apostrophe; both stay part of the current word and carry no touch evidence. Changing the space bar keeps your sweet spots. The small hold symbols can be Subtle, Bright or Hidden, and holding a key works either way.

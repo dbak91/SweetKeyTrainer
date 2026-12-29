@@ -190,6 +190,23 @@ class LearningWorkflowTest {
     }
 
     @Test
+    fun openTrainingDoesNotRepeatGeneratedWords() {
+        val spatial = PersonalSpatialCalibrator()
+        val prompts = TrainingEngine.loadDefaultPromptsFromClasspath()
+        var engine = TrainingEngine(prompts, spatial, lexicon)
+        engine.startSession(CalibrationMode.OPEN_TRAINING)
+        val seen = HashSet<String>()
+        repeat(80) { i ->
+            if (i == 40) engine = TrainingEngine(prompts, spatial, lexicon).apply { importProgressLines(engine.exportProgressLines()) }
+            val p = engine.currentPrompt()!!
+            val words = p.targetText.lowercase().split(Regex("[^a-z]+")).filter { it.length >= 3 }
+            if (p.id.startsWith("G_")) for (w in words) assertTrue("$w repeated", w !in seen)
+            seen.addAll(words)
+            engine.skipCurrentPrompt()
+        }
+    }
+
+    @Test
     fun guidedPromptDiscardsTouchesWhenUserLosesStep() {
         val spatial = PersonalSpatialCalibrator()
         val s = GuidedPromptSession("hello world", spatial)

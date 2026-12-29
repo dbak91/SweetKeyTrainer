@@ -11,8 +11,8 @@ android {
         applicationId = "uk.co.dbak91.dabboard"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2.2"
+        versionCode = 11
+        versionName = "1.3.5"
     }
 
     signingConfigs {

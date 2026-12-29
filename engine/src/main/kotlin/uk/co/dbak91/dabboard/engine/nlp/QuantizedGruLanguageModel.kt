@@ -82,7 +82,8 @@ class QuantizedGruLanguageModel private constructor(
 
     private class HiddenContext(
         val hidden: FloatArray,
-        val logPartitionZ: Float
+        val logPartitionZ: Float,
+        val logits: FloatArray
     )
 
     /**
@@ -96,21 +97,16 @@ class QuantizedGruLanguageModel private constructor(
     ): Map<String, Double> {
         if (candidates.isEmpty()) return emptyMap()
         val ctx = getOrComputeContext(contextWords)
-        val h = ctx.hidden
+        val logits = ctx.logits
         val logZ = ctx.logPartitionZ
 
         val scores = HashMap<String, Double>(candidates.size * 4 / 3 + 4)
+        // Smooth OOV tail fallback probability so rare/personal words aren't unfairly crushed by fixed 1536 shortlist
+        val unknown = (logits[1] - logZ - 1.65f).toDouble()
         for (cand in candidates) {
             val cl = cand.lowercase()
             val id = wordToId[cl]
-            if (id != null && id > 2) {
-                val logit = wO.dotRow(id, h) + bO[id]
-                scores[cl] = (logit - logZ).toDouble()
-            } else {
-                // Smooth OOV tail fallback probability so rare/personal words aren't unfairly crushed by fixed 1536 shortlist
-                val unkLogit = wO.dotRow(1, h) + bO[1]
-                scores[cl] = (unkLogit - logZ - 1.65f).toDouble()
-            }
+            scores[cl] = if (id != null && id > 2) (logits[id] - logZ).toDouble() else unknown
         }
         return scores
     }
@@ -146,14 +142,8 @@ class QuantizedGruLanguageModel private constructor(
     @Synchronized
     fun predictNextWords(contextWords: List<String>, topK: Int = 5): List<Pair<String, Double>> {
         val ctx = getOrComputeContext(contextWords)
-        val h = ctx.hidden
         val logZ = ctx.logPartitionZ
-
-        val logits = FloatArray(vocabSize)
-        wO.matVec(h, logits)
-        for (i in 0 until vocabSize) {
-            logits[i] += bO[i]
-        }
+        val logits = ctx.logits
 
         // Ignore <pad>=0, <unk>=1, <bos>=2
         val bestIds = IntArray(topK) { -1 }
@@ -241,7 +231,7 @@ class QuantizedGruLanguageModel private constructor(
         }
         val logZ = (maxLogit + ln(max(sumExp, 1e-12))).toFloat()
 
-        val computed = HiddenContext(h, logZ)
+        val computed = HiddenContext(h, logZ, allLogits)
         stateCache[key] = computed
         return computed
     }

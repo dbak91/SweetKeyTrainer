@@ -34,6 +34,9 @@ class BritishLexicon private constructor(
     val size: Int = entries.size
     private val byLower: HashMap<String, LexiconEntry> = HashMap(entries.size * 4 / 3 + 16)
     private val byLength: Array<MutableList<LexiconEntry>> = Array(36) { ArrayList() }
+    private val bucketMasks = arrayOfNulls<IntArray>(36)
+    private val bucketFirsts = arrayOfNulls<IntArray>(36)
+    private val bucketChars = arrayOfNulls<ByteArray>(36)
     private val byPrefix2: HashMap<String, MutableList<LexiconEntry>> = HashMap(1024)
     private val topEntries: List<LexiconEntry>
 
@@ -76,6 +79,27 @@ class BritishLexicon private constructor(
         }
         for (bucket in byLength) {
             bucket.sortByDescending { it.logProb }
+        }
+        for (len in byLength.indices) {
+            val b = byLength[len]
+            val masks = IntArray(b.size)
+            val firsts = IntArray(b.size)
+            for (i in b.indices) {
+                val e = b[i]
+                masks[i] = e.charMask
+                // Non-British entries are never retrieved.
+                firsts[i] = if (e.dialectFlag == DialectFlag.EN_US_VARIANT) -1 else charBit(e.lower[0])
+            }
+            bucketMasks[len] = masks
+            bucketFirsts[len] = firsts
+            if (len < 35) {
+                val chars = ByteArray(b.size * len)
+                for (i in b.indices) {
+                    val w = b[i].lower
+                    for (c in 0 until len) chars[i * len + c] = if (w[c].code < 128) w[c].code.toByte() else 0
+                }
+                bucketChars[len] = chars
+            }
         }
         for (list in byPrefix2.values) {
             list.sortByDescending { it.logProb }
@@ -209,65 +233,73 @@ class BritishLexicon private constructor(
         val maxLen = min(34, if (n >= 4) n + 2 else n + 1)
 
         val out = ArrayList<LexiconEntry>(maxCandidates + 16)
-        val seenIds = HashSet<Int>(maxCandidates * 2)
 
         // Always include exact literal and apostrophe/hyphen punctuation variants if present
-        lookup(lowerLit)?.let {
-            out.add(it)
-            seenIds.add(it.id)
-        }
+        byLower[lowerLit]?.let { out.add(it) }
         // Check common contraction expansions without typed apostrophe: "dont" -> "don't", "theyre" -> "they're", "im" -> "I'm"
-        if (!lowerLit.contains('\'') && n in 2..9) {
-            for (splitPos in listOf(n - 1, n - 2)) {
+        if (lowerLit.indexOf('\'') < 0 && n in 2..9) {
+            for (splitPos in n - 1 downTo n - 2) {
                 if (splitPos >= 1) {
                     val withApos = lowerLit.substring(0, splitPos) + "'" + lowerLit.substring(splitPos)
-                    lookup(withApos)?.let {
-                        if (seenIds.add(it.id)) out.add(it)
-                    }
+                    byLower[withApos]?.let { if (it !in out) out.add(it) }
                 }
             }
         }
+        val seeded = out.size
 
-        for (len in (minLen..maxLen).sortedBy { abs(it - n) }) {
+        var firstMask = 0
+        var oddFirst = false
+        for (c in plausibleFirstChars) {
+            val bit = charBit(c)
+            if (bit == 0) oddFirst = true else firstMask = firstMask or bit
+        }
+        val swapFirst = if (n >= 2) lowerLit[1] else '\u0000'
+        val swapBit = if (n >= 2) charBit(swapFirst) else 0
+        val rows = editRows.get()!!
+        val peq = if (n <= 62 && lowerLit.all { it.code in 1..127 }) LongArray(128).also { t ->
+            for (i in 0 until n) t[lowerLit[i].code] = t[lowerLit[i].code] or (1L shl i)
+        } else null
+        val notPlausible = plausibleCharMask.inv()
+        val notLit = litMask.inv()
+
+        for (step in 0..3) {
+            val len = when (step) { 0 -> n; 1 -> n - 1; 2 -> n + 1; else -> n + 2 }
+            if (len < minLen || len > maxLen) continue
             val bucket = byLength[len]
+            val masks = bucketMasks[len]!!
+            val firsts = bucketFirsts[len]!!
+            val chars = bucketChars[len]
             val sameLen = (len == n)
             // Scan top frequency entries in each length bucket with bitmask filter
-            var scanned = 0
-            val bucketScanCap = if (sameLen) bucket.size else min(bucket.size, 3200)
-            while (scanned < bucketScanCap) {
-                val entry = bucket[scanned++]
-                if (entry.dialectFlag == DialectFlag.EN_US_VARIANT) continue
-                val firstCh = entry.lower[0]
+            val bucketScanCap = if (sameLen) masks.size else min(masks.size, 3200)
+            val wanted = firstMask or swapBit
+            val checkOdd = oddFirst || (n >= 2 && swapBit == 0)
+            for (i in 0 until bucketScanCap) {
+                val bit = firsts[i]
+                if (bit == -1 || ((bit and wanted) == 0 && !(bit == 0 && checkOdd))) continue
+                val mask = masks[i]
+                val missingPlausible = Integer.bitCount(mask and notPlausible)
+                if (missingPlausible > 2) continue
+                val newBits = Integer.bitCount(mask and notLit)
+                val bound = if (sameLen && (missingPlausible == 0 || (n >= 5 && newBits <= 1))) max(maxEditDist, 3) else maxEditDist
+                if (newBits > bound) continue
+
                 // Either first character is spatially plausible OR first two letters were transposed
-                val firstPlausible = firstCh in plausibleFirstChars ||
-                    (entry.lower.length >= 2 && lowerLit.length >= 2 &&
-                        entry.lower[0] == lowerLit[1] && entry.lower[1] == lowerLit[0])
-                if (!firstPlausible) continue
-
-                // Fast O(1) bitmask overlap check: at least (min(n, len) - 2) distinct letters must overlap plausible touch mask
-                val overlapPlausible = Integer.bitCount(entry.charMask and plausibleCharMask)
-                val distinctEntryBits = Integer.bitCount(entry.charMask)
-                if (distinctEntryBits - overlapPlausible > 2) continue
-
-                if (sameLen) {
-                    // For same-length words, allow up to 3 spatial substitutions (e.g. fast thumb shift across neighbours!)
-                    // if every position's character is in plausibleCharMask, OR Damerau-Levenshtein <= maxEditDist
-                    val overlapLit = Integer.bitCount(entry.charMask and litMask)
-                    val dl = boundedDamerauLevenshtein(lowerLit, entry.lower, max(maxEditDist, 3))
-                    val allCharsSpatiallyPlausible = (entry.charMask and plausibleCharMask) == entry.charMask
-                    if (dl <= maxEditDist || (allCharsSpatiallyPlausible && dl <= 3) || (n >= 5 && overlapLit >= distinctEntryBits - 1 && dl <= 3)) {
-                        if (seenIds.add(entry.id)) {
-                            out.add(entry)
-                            if (out.size >= maxCandidates) break
-                        }
-                    }
-                } else {
-                    val dl = boundedDamerauLevenshtein(lowerLit, entry.lower, maxEditDist)
-                    if (dl <= maxEditDist) {
-                        if (seenIds.add(entry.id)) {
-                            out.add(entry)
-                            if (out.size >= maxCandidates) break
-                        }
+                if ((bit and firstMask) == 0) {
+                    val w = bucket[i].lower
+                    val odd = bit == 0 && oddFirst && w[0] in plausibleFirstChars
+                    val swapped = n >= 2 && bit == swapBit && w.length >= 2 && w[0] == swapFirst && w[1] == lowerLit[0]
+                    if (!odd && !swapped) continue
+                }
+                val dist = if (peq != null && chars != null) bitDistance(peq, n, chars, i * len, len, bound)
+                    else editDistance(lowerLit, bucket[i].lower, bound, rows)
+                if (dist <= bound) {
+                    val entry = bucket[i]
+                    var dup = false
+                    for (s in 0 until seeded) if (out[s].id == entry.id) { dup = true; break }
+                    if (!dup) {
+                        out.add(entry)
+                        if (out.size >= maxCandidates) break
                     }
                 }
             }
@@ -276,50 +308,126 @@ class BritishLexicon private constructor(
     }
 
     companion object {
+        private fun charBit(c: Char): Int = when (c) {
+            in 'a'..'z' -> 1 shl (c - 'a')
+            '-' -> 1 shl 26
+            '\'' -> 1 shl 27
+            else -> 0
+        }
+
         fun computeCharMask(word: String): Int {
             var mask = 0
-            for (c in word) {
-                val lc = c.lowercaseChar()
-                if (lc in 'a'..'z') {
-                    mask = mask or (1 shl (lc - 'a'))
-                } else if (lc == '-') {
-                    mask = mask or (1 shl 26)
-                } else if (lc == '\'') {
-                    mask = mask or (1 shl 27)
-                }
-            }
+            for (c in word) mask = mask or charBit(c.lowercaseChar())
             return mask
         }
+
+        private val editRows = ThreadLocal.withInitial { Array(3) { IntArray(64) } }
 
         /**
          * Allocation-light bounded Damerau-Levenshtein distance (handles adjacent letter transpositions like "teh" -> "the", "form" -> "from").
          */
-        fun boundedDamerauLevenshtein(a: String, b: String, maxDist: Int): Int {
-            if (a == b) return 0
+        fun boundedDamerauLevenshtein(a: String, b: String, maxDist: Int): Int =
+            editDistance(a, b, maxDist, editRows.get()!!)
+
+        private fun bitDistance(peq: LongArray, la: Int, chars: ByteArray, off: Int, lb: Int, maxDist: Int): Int {
+            var vp = -1L
+            var vn = 0L
+            var d0 = 0L
+            var pmjOld = 0L
+            var score = la
+            val mask = 1L shl (la - 1)
+            for (j in 0 until lb) {
+                var pmj = peq[chars[off + j].toInt()]
+                val tr = (((d0.inv()) and pmj) shl 1) and pmjOld
+                pmjOld = pmj
+                pmj = pmj or tr
+                d0 = (((pmj and vp) + vp) xor vp) or pmj or vn
+                var hp = vn or (d0 or vp).inv()
+                var hn = d0 and vp
+                if (hp and mask != 0L) score++ else if (hn and mask != 0L) score--
+                hp = (hp shl 1) or 1L
+                hn = hn shl 1
+                vp = hn or (d0 or hp).inv()
+                vn = hp and d0
+                if (score - (lb - 1 - j) > maxDist) return maxDist + 1
+            }
+            return score
+        }
+
+        /** Bit-parallel optimal string alignment distance for words shorter than 64 characters. */
+        private fun editDistance(a: String, b: String, maxDist: Int, rows: Array<IntArray>): Int {
             val la = a.length
             val lb = b.length
             if (abs(la - lb) > maxDist) return maxDist + 1
+            if (la == 0 || la > 62) return bandedDistance(a, b, maxDist, rows)
+            val peq = peqBuf.get()!!
+            for (i in 0 until la) {
+                val c = a[i].code
+                if (c >= 128) { for (j in 0 until i) peq[a[j].code] = 0L; return bandedDistance(a, b, maxDist, rows) }
+                peq[c] = peq[c] or (1L shl i)
+            }
+            var vp = -1L
+            var vn = 0L
+            var d0 = 0L
+            var pmjOld = 0L
+            var score = la
+            val mask = 1L shl (la - 1)
+            for (j in 0 until lb) {
+                val c = b[j].code
+                var pmj = if (c < 128) peq[c] else 0L
+                val tr = (((d0.inv()) and pmj) shl 1) and pmjOld
+                pmjOld = pmj
+                pmj = pmj or tr
+                d0 = (((pmj and vp) + vp) xor vp) or pmj or vn
+                var hp = vn or (d0 or vp).inv()
+                var hn = d0 and vp
+                if (hp and mask != 0L) score++ else if (hn and mask != 0L) score--
+                hp = (hp shl 1) or 1L
+                hn = hn shl 1
+                vp = hn or (d0 or hp).inv()
+                vn = hp and d0
+                if (score - (lb - 1 - j) > maxDist) { score = maxDist + 1; break }
+            }
+            for (i in 0 until la) peq[a[i].code] = 0L
+            return score
+        }
 
-            var prev2 = IntArray(lb + 1)
-            var prev = IntArray(lb + 1) { it }
-            var curr = IntArray(lb + 1)
+        private val peqBuf = ThreadLocal.withInitial { LongArray(128) }
+
+        /** Only the diagonal band that can still end within [maxDist] is computed. */
+        private fun bandedDistance(a: String, b: String, maxDist: Int, rows: Array<IntArray>): Int {
+            if (a == b) return 0
+            val la = a.length
+            val lb = b.length
+
+            if (lb + 2 >= rows[0].size) for (r in 0..2) rows[r] = IntArray(lb * 2 + 2)
+            var prev2 = rows[0]
+            var prev = rows[1]
+            var curr = rows[2]
+            val inf = maxDist + 1
+            val band = maxDist
+            for (j in 0..min(lb + 1, band + 1)) prev[j] = j
 
             for (i in 1..la) {
-                curr[0] = i
-                var rowMin = curr[0]
+                val lo = max(1, i - band)
+                val hi = min(lb, i + band)
+                curr[lo - 1] = if (lo == 1) i else inf
+                var rowMin = curr[lo - 1]
                 val ca = a[i - 1]
-                for (j in 1..lb) {
-                    val cost = if (ca == b[j - 1]) 0 else 1
+                for (j in lo..hi) {
+                    val cb = b[j - 1]
+                    val cost = if (ca == cb) 0 else 1
                     var v = min(
                         min(curr[j - 1] + 1, prev[j] + 1),
                         prev[j - 1] + cost
                     )
-                    if (i > 1 && j > 1 && ca == b[j - 2] && a[i - 2] == b[j - 1]) {
+                    if (i > 1 && j > 1 && ca == b[j - 2] && a[i - 2] == cb) {
                         v = min(v, prev2[j - 2] + 1)
                     }
                     curr[j] = v
                     if (v < rowMin) rowMin = v
                 }
+                if (hi < lb) curr[hi + 1] = inf
                 if (rowMin > maxDist) return maxDist + 1
                 val tmp = prev2
                 prev2 = prev

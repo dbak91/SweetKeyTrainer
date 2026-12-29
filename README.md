@@ -1,4 +1,4 @@
-<img src="docs/play_store_icon_512.png" width="96" alt="SweetKey Trainer dB logo">
+<img src="docs/logo.png" width="96" alt="SweetKey Trainer dB logo">
 
 # SweetKey Trainer
 
@@ -18,7 +18,8 @@ Every thumb misses keys in its own way. SweetKey Trainer maps your personal swee
 
 - **A sweet spot for every key.** Each key learns the centre, spread and tilt of your taps. Neighbouring keys lean on each other, so gains spread across the board early on.
 - **Stop-any-time training.** Type short phrases on the same keyboard you use every day, focused on the keys that need it most. Leave mid-word and your progress is saved for next time. Quick, full, daily and free-typing sessions are there too.
-- **Everyday learning.** Words you keep, suggestions you choose, keys you retype and mistakes you go back and fix later all refine your sweet spots. Each word waits a little before it teaches anything, so passing typos don't count.
+- **Everyday learning.** Words you keep, suggestions you choose, keys you retype and mistakes you go back and fix later all refine your sweet spots. Learning happens when you close the keyboard, so typing stays quick and passing typos don't count.
+- **Every button learns.** As you type day to day, Shift, Backspace, Space, punctuation and Enter learn their own sweet spots too. If you catch Shift instead of A and type "Nd", it can put "and" back.
 - **See your own map.** The **My sweet spots** screen shows where your taps land and which neighbouring keys you mix up most.
 - **Separate profiles per posture.** Two thumbs, left hand, right hand, portrait and landscape each learn on their own.
 
@@ -67,7 +68,7 @@ Every thumb misses keys in its own way. SweetKey Trainer maps your personal swee
 
 - No internet permission. The only permission requested is vibration.
 - Password fields are never learned from, clipboard history stays in memory, and Android cloud backup is off.
-- Pure Kotlin and the native Android SDK. The signed APK is about 1.6 MB and includes an on-device language model.
+- Pure Kotlin and the native Android SDK. The signed APK is about 1.7 MB and includes an on-device language model.
 - Android 8.0 or later.
 
 In a built-in simulated-typist benchmark, word errors fell from 8.9% before training to 1.8% after a quick session. Real results depend on how you type. See [Training and learning](docs/TRAINING_AND_LEARNING.md).

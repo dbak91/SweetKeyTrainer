@@ -75,6 +75,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
     private val freeDeleted = ArrayList<Pair<Int, TapEvent>>()
     private lateinit var freeLearner: CorrectionStateMachine
     private lateinit var freeDecoder: HybridTypingDecoder
+    private lateinit var decoding: uk.co.dbak91.dabboard.ime.AsyncDecoder
     private var freeBefore = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,6 +85,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         freeLearner = CorrectionStateMachine(freeProfile, runtime.spatialCalibrator, runtime.lexicon)
         freeDecoder = HybridTypingDecoder(runtime.lexicon, runtime.spatialCalibrator, runtime.personalProfile,
             freeLearner, runtime.trigramModel, runtime.neuralModel).apply { aggressiveness = runtime.settings.aggressiveness }
+        decoding = uk.co.dbak91.dabboard.ime.AsyncDecoder(freeDecoder, neural = false)
 
         val root = column().apply { setBackgroundColor(Palette.BG) }
         val frame = LinearLayout(this).apply {
@@ -214,6 +216,11 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         super.onPause()
     }
 
+    override fun onDestroy() {
+        decoding.shutdown()
+        super.onDestroy()
+    }
+
     private fun isFree(p: TrainingPrompt?) = p?.stage == TrainingStage.STAGE_G
 
     private fun loadPrompt() {
@@ -271,8 +278,9 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         promptView.contentDescription = "Type: ${g.target}"
         val context = CorrectionStateMachine.tokenize(g.typedSoFar.dropLast(guidedTaps.size.coerceAtMost(g.position)))
             .map { it.text }.takeLast(6)
-        val res = freeDecoder.decodeActiveWord(guidedTaps, keyboard.currentGeometry, context, false)
-        strip.renderSuggestions(res.suggestions.map { it.copy(shouldAutoCommit = false) }, null, null, false)
+        decoding.request(guidedTaps.toList(), keyboard.currentGeometry, context) { res ->
+            strip.renderSuggestions(res.suggestions.map { it.copy(shouldAutoCommit = false) }, null, false)
+        }
     }
 
     private fun renderCoverage() {
@@ -304,7 +312,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
 
     private fun saveProgress() {
         if (!stopped) account()
-        runtime.persistLearningState()
+        runtime.persistLearningStateAsync()
     }
 
     private fun finishPrompt() {
@@ -322,7 +330,6 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
             runtime.trainingEngine.completeCurrentPrompt(freeText.toString().trim(), 0, 0, 1, elapsed)
         }
         sessionPrompts++
-        runtime.persistLearningStateAsync()
         loadPrompt()
     }
 
@@ -339,7 +346,8 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         guided?.let { rawHits += it.rawHits; calibratedHits += it.calibratedHits; evaluated += it.evaluated }
         runtime.trainingEngine.stopSession()
         stopped = true
-        runtime.persistLearningState()
+        decoding.cancel()
+        runtime.persistLearningStateAsync()
 
         val cal = runtime.spatialCalibrator
         val posture = keyboard.currentGeometry.posture
@@ -457,7 +465,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         val g = guided
         if (g != null) {
             if (g.position == 0) return
-            saveProgress()
+            account()
             loadPrompt()
             return
         }
@@ -469,7 +477,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
     }
 
     override fun onHandModeChanged(newMode: HandMode) {
-        saveProgress()
+        if (!stopped) account()
         runtime.settings.handMode = newMode
         runtime.saveSettings()
         keyboard.handMode = newMode
@@ -489,7 +497,8 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         if (freeTaps.isNotEmpty()) {
             val ctx = freeContext()
             val lit = freeLiteral()
-            val res = freeDecoder.decodeActiveWord(freeTaps, keyboard.currentGeometry, ctx, false)
+            val res = decoding.latestNow()?.takeIf { it.literalTyped == lit }
+                ?: freeDecoder.decodeActiveWord(freeTaps, keyboard.currentGeometry, ctx, false)
             val word = chosen ?: res.autoCommitCandidate?.word ?: lit
             freeLearner.onWordCommitted(lit, word, ctx.lastOrNull(), freeTaps.toList(), keyboard.currentGeometry,
                 wasAutoCorrected = chosen == null && word != lit, wasSuggestionChipTapped = chosen != null,
@@ -507,8 +516,9 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         val typed = freeText.toString() + freeLiteral()
         promptView.contentDescription = null
         promptView.text = if (typed.isEmpty()) p.targetText else typed
-        val res = freeDecoder.decodeActiveWord(freeTaps, keyboard.currentGeometry, freeContext(), false)
-        strip.renderSuggestions(res.suggestions, null, null, false)
+        decoding.request(freeTaps.toList(), keyboard.currentGeometry, freeContext()) { res ->
+            strip.renderSuggestions(res.suggestions, null, false)
+        }
     }
 
     override fun onSuggestionAccepted(candidate: SuggestionCandidate) {

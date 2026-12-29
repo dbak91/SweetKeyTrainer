@@ -62,10 +62,15 @@ class CorrectionStateMachine(
     private val lexicon: BritishLexicon
 ) {
     private var nextSpanId = 1L
+    private var resetEpoch = 0
     private var commitCounter = 0L
     private val recentCommittedSpans = ArrayDeque<CommittedWordSpan>(MAX_SPANS + 1)
     private val activeCorrectionLocks = HashSet<String>()
     private val evidenceCounts = LinkedHashMap<LearningEvidence, Int>()
+
+    /** Holds every word until the session is flushed, so typing never pays for learning. */
+    @Volatile
+    var deferLearning = false
 
     @Volatile
     var lastAutoCorrectedSpan: CommittedWordSpan? = null
@@ -155,7 +160,7 @@ class CorrectionStateMachine(
         }
         if (!profile.canLearn(isSensitiveField)) span.settle = SettleState.DISCARDED
 
-        if (recentCommittedSpans.size >= MAX_SPANS) {
+        if (recentCommittedSpans.size >= if (deferLearning) SESSION_SPANS else MAX_SPANS) {
             val oldest = recentCommittedSpans.removeFirst()
             settle(oldest, isSensitiveField)
         }
@@ -261,6 +266,8 @@ class CorrectionStateMachine(
         reachesDocumentEnd: Boolean = final
     ) {
         val tokens = tokenize(window, windowStart)
+        val byStart = HashMap<Int, EditorToken>(tokens.size * 2)
+        for (t in tokens) byStart[t.start] = t
         val windowEnd = windowStart + window.length
         var delta = 0
         val ordered = recentCommittedSpans.filter { it.startCursorHint >= 0 }.sortedBy { it.startCursorHint }
@@ -274,7 +281,7 @@ class CorrectionStateMachine(
                 continue
             }
 
-            val at = tokens.firstOrNull { it.start == expected }
+            val at = byStart[expected]
             if (at != null && at.text.equals(span.committedForm, ignoreCase = true)) continue
 
             val touching = !final && cursor in (expected - 1)..(maxOf(at?.end ?: expected, expected + span.committedForm.length) + 1)
@@ -368,6 +375,34 @@ class CorrectionStateMachine(
         for (span in recentCommittedSpans) settle(span, isSensitiveField)
     }
 
+    /**
+     * Takes the words waiting to be learned and returns the work that teaches them.
+     * The words stay tracked for later edits unless [endSession] is set.
+     */
+    @Synchronized
+    fun takeSession(isSensitiveField: Boolean = false, endSession: Boolean = false): Runnable {
+        val batch = ArrayList<Pair<CommittedWordSpan, List<TapEvent>?>>()
+        for (span in recentCommittedSpans) {
+            if (span.settle != SettleState.PENDING) continue
+            val extra = replacementTouches.remove(span.id)
+            batch.add(span.copy() to extra)
+            span.settle = SettleState.LEARNED
+        }
+        if (endSession) {
+            recentCommittedSpans.clear()
+            replacementTouches.clear()
+            lastAutoCorrectedSpan = null
+        }
+        val epoch = resetEpoch
+        return Runnable {
+            for ((span, extra) in batch) synchronized(this) {
+                if (epoch != resetEpoch) return@Runnable
+                if (extra != null) replacementTouches[span.id] = extra
+                settle(span, isSensitiveField)
+            }
+        }
+    }
+
     @Synchronized
     fun endInputSession(isSensitiveField: Boolean = false) {
         flushPending(isSensitiveField)
@@ -415,12 +450,22 @@ class CorrectionStateMachine(
 
     @Synchronized
     fun resetAll() {
+        resetEpoch++
         discardPending()
         activeCorrectionLocks.clear()
         evidenceCounts.clear()
     }
 
+    /** Earliest editor offset of a word still waiting to be learned. */
+    @Synchronized
+    fun earliestPendingOffset(): Int? =
+        recentCommittedSpans.filter { it.settle == SettleState.PENDING && it.startCursorHint >= 0 }.minOfOrNull { it.startCursorHint }
+
+    @Synchronized
+    fun hasPending(): Boolean = recentCommittedSpans.any { it.settle == SettleState.PENDING }
+
     private fun settleDueSpans(isSensitiveField: Boolean) {
+        if (deferLearning) return
         for (span in recentCommittedSpans) {
             if (span.settle == SettleState.PENDING && commitCounter >= span.holdUntilCommit) settle(span, isSensitiveField)
         }
@@ -508,6 +553,7 @@ class CorrectionStateMachine(
         val e = profile.entryFor(literal) ?: return
         synchronized(profile) {
             e.revertedFromAutocorrectCount = maxOf(0, e.revertedFromAutocorrectCount - 1)
+            profile.invalidateTargets()
             if (e.revertedFromAutocorrectCount == 0 && e.longTermCount <= 2 && !e.explicitlyApproved) {
                 profile.deleteLearnedWord(literal)
             }
@@ -561,6 +607,7 @@ class CorrectionStateMachine(
     companion object {
         const val PROBATION_WORDS = 4L
         const val MAX_SPANS = 32
+        const val SESSION_SPANS = 400
         const val WINDOW_LIMIT = 400
         private val TOKEN = Regex("[A-Za-z]+(?:[-'][A-Za-z]+)*")
 

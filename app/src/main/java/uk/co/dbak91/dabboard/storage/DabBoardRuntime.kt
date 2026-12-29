@@ -114,7 +114,7 @@ class DabBoardRuntime private constructor(context: Context) {
     val decoder: HybridTypingDecoder
     val trainingEngine: TrainingEngine
 
-    @Volatile private var persistQueued = false
+    private val persistQueued = java.util.concurrent.atomic.AtomicBoolean(false)
     private val persistExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "dabboard-persist").apply { isDaemon = true }
     }
@@ -161,6 +161,7 @@ class DabBoardRuntime private constructor(context: Context) {
 
     @Synchronized
     fun resetSweetSpots() {
+        resetCount++
         correctionStateMachine.resetAll()
         spatialCalibrator.resetAll()
         trainingEngine.importProgressLines(emptyList())
@@ -246,16 +247,20 @@ class DabBoardRuntime private constructor(context: Context) {
         )
     }
 
-    @Synchronized
-    fun persistLearningState() {
+    private val dbLock = Any()
+
+    fun persistLearningState() = synchronized(dbLock) {
         // Incognito and paused learning are enforced when observations are recorded.
+        val domains = listOf(
+            "spatial" to spatialCalibrator.exportStateLines(),
+            "language" to personalProfile.exportStateLines(),
+            "training" to trainingEngine.exportProgressLines(),
+            "evidence" to correctionStateMachine.exportStats()
+        )
         val db = dbHelper.writableDatabase
         db.beginTransaction()
         try {
-            saveDomainLines(db, "spatial", spatialCalibrator.exportStateLines())
-            saveDomainLines(db, "language", personalProfile.exportStateLines())
-            saveDomainLines(db, "training", trainingEngine.exportProgressLines())
-            saveDomainLines(db, "evidence", correctionStateMachine.exportStats())
+            for ((domain, lines) in domains) saveDomainLines(db, domain, lines)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -278,26 +283,43 @@ class DabBoardRuntime private constructor(context: Context) {
         if (trainLines.isNotEmpty()) trainingEngine.importProgressLines(trainLines)
     }
 
-    @Synchronized
     fun persistLearningStateAsync() {
-        if (persistQueued) return
-        persistQueued = true
+        if (!persistQueued.compareAndSet(false, true)) return
         persistExecutor.execute {
-            persistQueued = false
+            persistQueued.set(false)
             runCatching { persistLearningState() }
+        }
+    }
+
+    @Volatile private var resetCount = 0
+    @Volatile var onSessionLearned: (() -> Unit)? = null
+
+    /** Applies a finished typing session in the background, then saves it. */
+    fun finishSessionAsync(words: Runnable, controls: List<() -> Unit>, save: Boolean) {
+        val epoch = resetCount
+        persistExecutor.execute {
+            runCatching {
+                words.run()
+                for (step in controls) {
+                    if (epoch != resetCount) break
+                    step()
+                }
+            }
+            if (save && epoch == resetCount) runCatching { persistLearningState() }
+            onSessionLearned?.invoke()
         }
     }
 
     @Synchronized
     fun resetAllPersonalData() {
+        resetCount++
         correctionStateMachine.resetAll()
         spatialCalibrator.resetAll()
         java.io.File(appContext.filesDir, "dabboard_personal_export.json").delete()
         personalProfile.resetAll()
         trainingEngine.importProgressLines(emptyList())
         clipboardHistory.clear()
-        val db = dbHelper.writableDatabase
-        db.delete("learning_blobs", null, null)
+        synchronized(dbLock) { dbHelper.writableDatabase.delete("learning_blobs", null, null) }
     }
 
     @Synchronized

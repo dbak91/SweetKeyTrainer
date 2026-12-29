@@ -6,8 +6,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.inputmethodservice.InputMethodService
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
@@ -18,7 +16,9 @@ import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.Toast
+import uk.co.dbak91.dabboard.engine.learning.ControlKeyLearner
 import uk.co.dbak91.dabboard.engine.learning.CorrectionStateMachine
+import uk.co.dbak91.dabboard.engine.nlp.HybridTypingDecoder
 import uk.co.dbak91.dabboard.engine.model.Aggressiveness
 import uk.co.dbak91.dabboard.engine.model.DecodeResult
 import uk.co.dbak91.dabboard.engine.model.HandMode
@@ -28,8 +28,6 @@ import uk.co.dbak91.dabboard.ime.view.DabKeyboardView
 import uk.co.dbak91.dabboard.ime.view.SuggestionStripView
 import uk.co.dbak91.dabboard.storage.DabBoardRuntime
 import uk.co.dbak91.dabboard.ui.MainActivity
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * System IME. Observations from each committed word are held by [CorrectionStateMachine]
@@ -48,8 +46,16 @@ class DabBoardService : InputMethodService(),
     private val deletedTaps = ArrayList<Pair<Int, TapEvent>>()
     private var composingStart = -1
     private var replacingExisting = false
-    private var currentDecode: DecodeResult? = null
-    private val decodeGeneration = AtomicLong(0L)
+    private lateinit var decoding: AsyncDecoder
+    private lateinit var controlLearner: ControlKeyLearner
+    /** A Shift press the user made inside the word being typed. */
+    private var shiftSlip: Pair<Int, TapEvent>? = null
+    private var pendingShiftSlip: (() -> Unit)? = null
+    /** Words before the cursor, kept so each key press avoids asking the editor. */
+    private var context: List<String>? = null
+    /** True when the cursor sits right after a space this keyboard just added at the end of the text. */
+    private var afterSpace = false
+    private var tailEmpty = false
 
     private var isPassword = false
     private var noLearning = false
@@ -76,14 +82,9 @@ class DabBoardService : InputMethodService(),
         return true
     }
     private var lastUndoTrailing = " "
-    private var commitsSincePersist = 0
 
     private val learningBlocked get() = isPassword || noLearning || isDirect
 
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private val neuralExecutor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "dabboard-tier2-neural").apply { isDaemon = true }
-    }
 
     private var clipboardManager: ClipboardManager? = null
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
@@ -97,15 +98,19 @@ class DabBoardService : InputMethodService(),
     override fun onCreate() {
         super.onCreate()
         runtime = DabBoardRuntime.get(applicationContext)
+        decoding = AsyncDecoder(runtime.decoder)
+        decoding.warmUp(uk.co.dbak91.dabboard.engine.model.KeyboardLayoutGeometry.buildStandardUkQwerty())
+        controlLearner = ControlKeyLearner(runtime.spatialCalibrator).apply { deferred = true }
+        runtime.correctionStateMachine.deferLearning = true
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboardManager?.addPrimaryClipChangedListener(clipListener)
     }
 
     override fun onDestroy() {
         clipboardManager?.removePrimaryClipChangedListener(clipListener)
-        runtime.correctionStateMachine.endInputSession(learningBlocked)
-        runtime.persistLearningState()
-        neuralExecutor.shutdownNow()
+        finishSession(endSession = true, save = true)
+        runtime.correctionStateMachine.deferLearning = false
+        decoding.shutdown()
         super.onDestroy()
     }
 
@@ -115,6 +120,7 @@ class DabBoardService : InputMethodService(),
         val kbd = DabKeyboardView(this, runtime.spatialCalibrator).apply {
             actionListener = this@DabBoardService
             clipboardItemsProvider = { runtime.getClipboardItems() }
+            controlLearner = this@DabBoardService.controlLearner
         }
         container.addView(strip)
         container.addView(kbd)
@@ -127,6 +133,10 @@ class DabBoardService : InputMethodService(),
             v.setPadding(0, 0, 0, if (Build.VERSION.SDK_INT >= 35) bottom else 0)
             insets
         }
+        if (Build.VERSION.SDK_INT >= 35) {
+            kbd.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+            strip.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+        }
         rootContainer = container
         suggestionStrip = strip
         keyboardView = kbd
@@ -135,16 +145,17 @@ class DabBoardService : InputMethodService(),
     }
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
-        if (restarting && isFieldNowEmpty()) {
+        if (!restarting || isFieldNowEmpty()) {
             // Many chat apps clear the box after sending; those words were accepted.
-            runtime.correctionStateMachine.endInputSession(learningBlocked)
-        } else if (!restarting) {
-            runtime.correctionStateMachine.endInputSession(learningBlocked)
+            finishSession(endSession = true, save = false)
         }
         super.onStartInput(attribute, restarting)
         clearComposing()
         runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
+        settleShiftSlip()
+        controlLearner.interrupt()
         classify(attribute)
+        controlLearner.enabled = runtime.personalProfile.canLearn(learningBlocked)
         expectedCursor = attribute?.initialSelEnd ?: -1
     }
 
@@ -160,15 +171,27 @@ class DabBoardService : InputMethodService(),
     override fun onFinishInputView(finishingInput: Boolean) {
         finishComposingAsTyped()
         if (!isFieldNowEmpty()) reconcileEditor(final = true)
-        runtime.correctionStateMachine.flushPending(learningBlocked)
-        runtime.persistLearningStateAsync()
+        finishSession(endSession = false, save = true)
         super.onFinishInputView(finishingInput)
     }
 
     override fun onFinishInput() {
-        runtime.correctionStateMachine.endInputSession(learningBlocked)
+        finishSession(endSession = true, save = unsaved || runtime.correctionStateMachine.hasPending())
         super.onFinishInput()
     }
+
+    /** Learns from the typing gathered so far, away from the UI thread. */
+    private fun finishSession(endSession: Boolean, save: Boolean) {
+        settleShiftSlip()
+        val csm = runtime.correctionStateMachine
+        val hadWords = csm.hasPending()
+        val words = csm.takeSession(learningBlocked, endSession)
+        val controls = controlLearner.takeSession()
+        if (hadWords || controls.isNotEmpty() || save) runtime.finishSessionAsync(words, controls, save)
+        unsaved = !save && (unsaved || hadWords || controls.isNotEmpty())
+    }
+
+    private var unsaved = false
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 
@@ -186,6 +209,7 @@ class DabBoardService : InputMethodService(),
             // A stale update from an earlier keystroke of the same composition.
             if (newSelStart == newSelEnd && candidatesStart >= 0 && newSelEnd in candidatesStart..candidatesEnd && newSelEnd > oldSelEnd) return
             clearComposing()
+            controlLearner.interrupt()
             currentInputConnection?.finishComposingText()
             expectedCursor = newSelEnd
             refreshSuggestions()
@@ -195,9 +219,13 @@ class DabBoardService : InputMethodService(),
         if (newSelStart == newSelEnd && consumeExpectedCursor(newSelEnd)) return
         if (newSelStart == oldSelStart && newSelEnd == oldSelEnd) return
         expectedCursor = newSelEnd
+        context = null
+        afterSpace = false
+        tailEmpty = false
+        settleShiftSlip()
         runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
         if (newSelEnd == 0 && isFieldNowEmpty()) {
-            runtime.correctionStateMachine.endInputSession(learningBlocked)
+            finishSession(endSession = true, save = false)
         } else {
             reconcileEditor(final = false)
         }
@@ -207,6 +235,16 @@ class DabBoardService : InputMethodService(),
 
     // ---- Keys ----
 
+    override fun onLetterPreview(tap: TapEvent) {
+        if (isDirect || (composing.isEmpty() && !afterSpace)) return
+        val ctx = context ?: return
+        val kbd = keyboardView ?: return
+        val taps = ArrayList<TapEvent>(composing.size + 1)
+        taps.addAll(composing)
+        taps.add(tap)
+        decoding.prefetch(taps, kbd.currentGeometry, ctx.takeLast(6), shiftSlip)
+    }
+
     override fun onLetterOrWordTap(tap: TapEvent) {
         val ic = currentInputConnection ?: return
         if (isDirect) {
@@ -214,13 +252,23 @@ class DabBoardService : InputMethodService(),
             if (keyboardView?.shiftState != DabKeyboardView.ShiftState.CAPS_LOCK) updateAutoShift()
             return
         }
+        settleShiftSlip()
         runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
 
-        if (composing.isEmpty()) {
-            if (!ic.getSelectedText(0).isNullOrEmpty()) ic.commitText("", 1)
-            val cursor = cursorPosition(ic)
-            val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
-            val after = ic.getTextAfterCursor(40, 0)?.toString().orEmpty()
+        if (composing.isEmpty() && afterSpace && expectedCursor >= 0 && context != null) {
+            afterSpace = false
+            deletedTaps.clear()
+            pendingRestart = -1
+            composingStart = expectedCursor
+            replacingExisting = runtime.correctionStateMachine.spanAt(composingStart) != null
+        } else if (composing.isEmpty()) {
+            afterSpace = false
+            val around = surroundings(ic)
+            tailEmpty = around.after.isEmpty()
+            val cursor = around.cursor
+            val before = around.before
+            val after = around.after
+            context = CorrectionStateMachine.tokenize(before).map { it.text }.takeLast(6)
             val prefix = wordTail(before)
             val suffix = wordHead(after)
             if (suffix.isNotEmpty() || prefix.isNotEmpty()) {
@@ -240,6 +288,7 @@ class DabBoardService : InputMethodService(),
             }
         }
 
+        keyboardView?.manualShift?.let { if (!replacingExisting) shiftSlip = composing.size to it }
         composing.add(tap)
         showComposing(ic)
         refreshSuggestions()
@@ -279,9 +328,9 @@ class DabBoardService : InputMethodService(),
             val isWordPunct = text.length == 1 && text[0] in ".,!?:;)"
             commitWord(if (isWordPunct) null else literal(), text, false)
         } else {
-            reconcileEditor(final = false)
             ic.commitText(text, 1)
             if (expectedCursor >= 0) expectedCursor += text.length
+            context = null
         }
         updateAutoShift()
         refreshSuggestions()
@@ -293,16 +342,20 @@ class DabBoardService : InputMethodService(),
             commitDirect(ic, " ")
             return
         }
-        decodeGeneration.incrementAndGet()
         if (composing.isNotEmpty()) {
-            commitWord(null, " ", false)
+            val last = commitWord(null, " ", false)?.lastOrNull() ?: ' '
+            val kbd = keyboardView
+            val flags = (currentInputEditorInfo?.inputType ?: 0) and InputType.TYPE_MASK_FLAGS
+            // Mid-sentence after an ordinary word, so there is no need to ask the editor about capitals.
+            if (kbd != null && last.isLetter() && flags and (InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) == 0) {
+                if (kbd.shiftState != DabKeyboardView.ShiftState.CAPS_LOCK) kbd.shiftState = DabKeyboardView.ShiftState.LOWER
+            } else updateAutoShift()
         } else {
-            reconcileEditor(final = false)
             runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
             ic.commitText(" ", 1)
             if (expectedCursor >= 0) expectedCursor += 1
+            updateAutoShift()
         }
-        updateAutoShift()
         refreshSuggestions()
     }
 
@@ -317,17 +370,18 @@ class DabBoardService : InputMethodService(),
             return
         }
         if (composing.isEmpty() && runtime.correctionStateMachine.lastAutoCorrectedSpan != null) {
+            controlLearner.interrupt()
             undoAutocorrect()
             return
         }
         if (composing.isNotEmpty()) {
             val idx = composing.lastIndex
             val removed = composing.removeAt(idx)
+            if (shiftSlip?.first == idx) shiftSlip = null
             if (removed.hasSpatialData) deletedTaps.add(idx to removed)
             if (composing.isEmpty()) {
                 ic.commitText("", 1)
                 expectedCursor = composingStart
-                currentDecode = null
                 if (!replacingExisting) {
                     // Keep the deleted touches so a full retype of this word can still be learned.
                     pendingRestart = composingStart
@@ -345,6 +399,9 @@ class DabBoardService : InputMethodService(),
 
         deleteOne(ic)
         expectedCursor = -1
+        context = null
+        afterSpace = false
+        tailEmpty = false
         // Step back into the previous word so it can be corrected in place.
         val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
         val after = ic.getTextAfterCursor(40, 0)?.toString().orEmpty()
@@ -363,14 +420,14 @@ class DabBoardService : InputMethodService(),
         if (composing.isNotEmpty()) commitWord(null, "", false)
         runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
         expectedCursor = -1
+        context = null
         if (!useEnterForNewline) {
             reconcileEditor(final = true)
-            runtime.correctionStateMachine.endInputSession(learningBlocked)
+            finishSession(endSession = true, save = false)
             ic.performEditorAction(imeActionId)
         } else if (isRawKeys) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
         } else {
-            reconcileEditor(final = false)
             ic.commitText("\n", 1)
         }
         updateAutoShift()
@@ -395,7 +452,6 @@ class DabBoardService : InputMethodService(),
     override fun onSuggestionAccepted(candidate: SuggestionCandidate) {
         val ic = currentInputConnection ?: return
         if (isDirect) return
-        decodeGeneration.incrementAndGet()
         if (composing.isNotEmpty()) {
             commitWord(candidate.word, " ", true)
         } else {
@@ -411,6 +467,7 @@ class DabBoardService : InputMethodService(),
             val prev = precedingWords(2).lastOrNull()
             ic.commitText("$lead$word ", 1)
             expectedCursor = -1
+            context = null
             runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
             runtime.personalProfile.observeCommittedWord(
                 word = word, prevWord = prev,
@@ -431,7 +488,6 @@ class DabBoardService : InputMethodService(),
         }
         runtime.personalProfile.recordRejectedCorrection(lit, candidate.word, precedingWords(1).lastOrNull())
         runtime.correctionStateMachine.lockLiteral(lit)
-        runtime.persistLearningStateAsync()
         toast("Won't change '$lit' to '${candidate.word}'")
         refreshSuggestions()
     }
@@ -448,7 +504,6 @@ class DabBoardService : InputMethodService(),
         val term = if (precedingWords(1).isEmpty() && word.drop(1) == word.drop(1).lowercase()) word.lowercase() else word
         runtime.personalProfile.addExplicitPersonalWord(term)
         runtime.correctionStateMachine.lockLiteral(word)
-        runtime.persistLearningStateAsync()
         toast("Saved '$term' to your words")
         refreshSuggestions()
     }
@@ -475,6 +530,7 @@ class DabBoardService : InputMethodService(),
 
     private fun togglePage(page: DabKeyboardView.PageMode) {
         val kbd = keyboardView ?: return
+        controlLearner.interrupt()
         kbd.pageMode = if (kbd.pageMode == page) DabKeyboardView.PageMode.LETTERS else page
     }
 
@@ -484,15 +540,20 @@ class DabBoardService : InputMethodService(),
 
     // ---- Commit pipeline ----
 
-    private fun commitWord(chosen: String?, trailing: String, chip: Boolean) {
-        val ic = currentInputConnection ?: return
-        val kbd = keyboardView ?: return
+    private fun commitWord(chosen: String?, trailing: String, chip: Boolean): String? {
+        val ic = currentInputConnection ?: return null
+        val kbd = keyboardView ?: return null
         val lit = literal()
-        if (lit.isEmpty()) return
+        if (lit.isEmpty()) return null
         val context = precedingWords(6)
-        val decode = currentDecode?.takeIf { it.literalTyped == lit }
-            ?: runtime.decoder.decodeActiveWord(composing.toList(), kbd.currentGeometry, context, includeNeuralRescore = false)
-        val autoTarget = decode.autoCommitCandidate?.word?.takeIf { it != lit }
+        val decode = (if (chosen != null && !chip) decoding.ready() else decoding.latestNow())?.takeIf { it.literalTyped == lit }
+            ?: if (chosen != null && !chip) null
+            else {
+                val taps = composing.toList()
+                val r = runtime.decoder.decodeActiveWord(taps, kbd.currentGeometry, context, includeNeuralRescore = false)
+                shiftSlip?.let { (i, s) -> runtime.decoder.recoverShiftSlip(r, taps, s, i, kbd.currentGeometry, context) } ?: r
+            }
+        val autoTarget = decode?.autoCommitCandidate?.word?.takeIf { it != lit }
         val finalWord = when {
             chosen != null -> chosen
             // Never silently rewrite a word the user came back to fix by hand.
@@ -507,6 +568,17 @@ class DabBoardService : InputMethodService(),
         ic.commitText(finalWord + trailing, 1)
         ic.endBatchEdit()
         if (composingStart >= 0) expectedCursor = composingStart + finalWord.length + trailing.length
+
+        settleShiftSlip()
+        val slip = shiftSlip
+        if (slip != null && finalWord.length == lit.length + 1 &&
+            decode?.suggestions?.any { it.sourceTag == HybridTypingDecoder.SHIFT_SLIP && it.word == finalWord } == true
+        ) {
+            val g = kbd.currentGeometry
+            val letter = finalWord[slip.first].lowercaseChar()
+            controlLearner.holdShiftSlip(slip.second.x, slip.second.y)
+            pendingShiftSlip = { controlLearner.onShiftSlipConfirmed(slip.second.x, slip.second.y, letter, g) }
+        }
 
         val fresh = if (replacingExisting) {
             val orig = originalSpanTaps()
@@ -523,23 +595,29 @@ class DabBoardService : InputMethodService(),
             geometry = kbd.currentGeometry,
             wasAutoCorrected = wasAuto,
             wasSuggestionChipTapped = chip,
-            wereSuggestionsShown = decode.suggestions.isNotEmpty(),
+            wereSuggestionsShown = decode?.suggestions?.isNotEmpty() ?: true,
             isSensitiveField = learningBlocked,
             cursorOffsetHint = composingStart,
             retypes = retypes,
             declinedAutocorrect = declined,
             replacingExisting = replacingExisting
         )
+        val atEnd = tailEmpty
         clearComposing()
-        reconcileEditor(final = false)
-        if (++commitsSincePersist >= 20) {
-            commitsSincePersist = 0
-            runtime.persistLearningStateAsync()
-        }
+        this.context = (context + CorrectionStateMachine.tokenize(finalWord + trailing).map { it.text }).takeLast(6)
+        tailEmpty = atEnd
+        afterSpace = atEnd && trailing == " " && expectedCursor >= 0
+        return finalWord
     }
 
     private fun originalSpanTaps(): List<TapEvent> =
         runtime.correctionStateMachine.spanAt(composingStart)?.tapEvents.orEmpty()
+
+    private fun settleShiftSlip() {
+        val learn = pendingShiftSlip ?: return
+        pendingShiftSlip = null
+        learn()
+    }
 
     private fun undoAutocorrect() {
         val ic = currentInputConnection ?: return
@@ -551,9 +629,11 @@ class DabBoardService : InputMethodService(),
             runtime.correctionStateMachine.clearTransientAutoCorrectUndo()
             deleteOne(ic)
             expectedCursor = -1
+            context = null
             refreshSuggestions()
             return
         }
+        pendingShiftSlip = null
         val span = runtime.correctionStateMachine.revertLastAutoCorrection(kbd.currentGeometry, learningBlocked) ?: return
         val replacement = span.committedForm + lastUndoTrailing
         ic.beginBatchEdit()
@@ -561,59 +641,61 @@ class DabBoardService : InputMethodService(),
         ic.commitText(replacement, 1)
         ic.endBatchEdit()
         if (span.startCursorHint >= 0) expectedCursor = span.startCursorHint + replacement.length
-        runtime.persistLearningStateAsync()
+        context = null
+        afterSpace = false
         refreshSuggestions()
     }
 
     private fun refreshSuggestions() {
         val strip = suggestionStrip ?: return
         val kbd = keyboardView ?: return
-        val gen = decodeGeneration.incrementAndGet()
         if (isDirect) {
-            strip.renderSuggestions(emptyList(), null, null, isSensitiveField = isPassword,
+            decoding.cancel()
+            strip.renderSuggestions(emptyList(), null, isSensitiveField = isPassword,
                 notice = if (!isPassword) "Typing as-is in this field" else null)
             return
         }
         if (noSuggestions && composing.isEmpty()) {
-            currentDecode = null
-            strip.renderSuggestions(emptyList(), null, null, isSensitiveField = false)
+            decoding.cancel()
+            strip.renderSuggestions(emptyList(), null, isSensitiveField = false)
             return
         }
-        val taps = composing.toList()
-        val geometry = kbd.currentGeometry
-        val context = precedingWords(6)
-        val tier1 = runtime.decoder.decodeActiveWord(taps, geometry, context, includeNeuralRescore = false)
-        currentDecode = tier1
-        render(tier1)
-        if (neuralExecutor.isShutdown) return
-        neuralExecutor.execute {
-            if (decodeGeneration.get() != gen) return@execute
-            val tier2 = runCatching {
-                runtime.decoder.decodeActiveWord(taps, geometry, context, includeNeuralRescore = true)
-            }.getOrNull() ?: return@execute
-            mainHandler.post {
-                if (decodeGeneration.get() == gen) {
-                    currentDecode = tier2
-                    render(tier2)
-                }
-            }
-        }
+        decoding.request(composing.toList(), kbd.currentGeometry, precedingWords(6), shiftSlip, ::render)
     }
 
     private fun render(result: DecodeResult) {
         val strip = suggestionStrip ?: return
         val undo = if (composing.isEmpty()) runtime.correctionStateMachine.lastAutoCorrectedSpan?.typedLiteral else null
-        val lit = result.literalTyped
-        val addable = if ((result.autoCommitCandidate != null || runtime.personalProfile.entryFor(lit) != null) && lit.length >= 3 &&
-            !runtime.lexicon.contains(lit) && !runtime.personalProfile.isTrustedWord(lit)
-        ) lit else null
         val candidates = if (replacingExisting) {
             result.suggestions.map { if (it.shouldAutoCommit) it.copy(shouldAutoCommit = false) else it }
         } else result.suggestions
-        strip.renderSuggestions(candidates, undo, addable, isSensitiveField = false)
+        strip.renderSuggestions(candidates, undo, isSensitiveField = false)
     }
 
     // ---- Editor inspection ----
+
+    private class Surroundings(val cursor: Int, val before: String, val after: String)
+
+    /** Reads the text around the cursor in one call where Android allows it. */
+    private fun surroundings(ic: InputConnection): Surroundings {
+        if (Build.VERSION.SDK_INT >= 31) {
+            val st = ic.getSurroundingText(120, 40, 0)
+            if (st != null && st.selectionStart >= 0 && st.selectionEnd >= 0) {
+                val text = st.text.toString()
+                val start = minOf(st.selectionStart, st.selectionEnd).coerceIn(0, text.length)
+                val end = maxOf(st.selectionStart, st.selectionEnd).coerceIn(0, text.length)
+                if (start != end) ic.commitText("", 1)
+                val cursor = if (st.offset >= 0) st.offset + start else cursorPosition(ic)
+                return Surroundings(cursor, text.substring(0, start), text.substring(end))
+            }
+        }
+        if (!ic.getSelectedText(0).isNullOrEmpty()) ic.commitText("", 1)
+        return Surroundings(
+            cursorPosition(ic),
+            ic.getTextBeforeCursor(120, 0)?.toString().orEmpty(),
+            ic.getTextAfterCursor(40, 0)?.toString().orEmpty()
+        )
+    }
 
     private fun cursorPosition(ic: InputConnection): Int {
         val et = ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = 1 }, 0) ?: return -1
@@ -621,7 +703,7 @@ class DabBoardService : InputMethodService(),
     }
 
     private fun reconcileEditor(final: Boolean) {
-        if (learningBlocked || runtime.correctionStateMachine.getRecentSpans().isEmpty()) return
+        if (learningBlocked || !runtime.correctionStateMachine.hasPending()) return
         val ic = currentInputConnection ?: return
         val et = ic.getExtractedText(ExtractedTextRequest(), 0) ?: return
         val text = et.text?.toString() ?: return
@@ -630,8 +712,9 @@ class DabBoardService : InputMethodService(),
         if (!docOk) return
         val cursor = et.startOffset + et.selectionEnd
         // Look at a bounded window around the cursor.
-        val from = maxOf(0, et.selectionEnd - CorrectionStateMachine.WINDOW_LIMIT)
-        val to = minOf(text.length, et.selectionEnd + 120)
+        val earliest = runtime.correctionStateMachine.earliestPendingOffset()?.minus(et.startOffset) ?: et.selectionEnd
+        val from = maxOf(0, minOf(et.selectionEnd, earliest) - CorrectionStateMachine.WINDOW_LIMIT)
+        val to = if (final) text.length else minOf(text.length, et.selectionEnd + 120)
         runtime.correctionStateMachine.reconcile(
             window = text.substring(from, to),
             windowStart = et.startOffset + from,
@@ -703,6 +786,9 @@ class DabBoardService : InputMethodService(),
         )
         suggestionStrip?.applyTheme(s.darkTheme || s.highContrast, s.incognitoMode, s.handMode)
         keyboardView?.applySettings(s)
+        val learn = runtime.personalProfile.canLearn(learningBlocked)
+        if (!learn) controlLearner.reset()
+        controlLearner.enabled = learn
     }
 
     private fun updateAutoShift() {
@@ -718,12 +804,15 @@ class DabBoardService : InputMethodService(),
     }
 
     private fun precedingWords(max: Int): List<String> {
+        context?.let { return it.takeLast(max) }
         val ic = currentInputConnection ?: return emptyList()
         val active = literal()
         var before = ic.getTextBeforeCursor(120 + active.length, 0)?.toString() ?: return emptyList()
         // getTextBeforeCursor includes the composing region, which is not context.
         if (active.isNotEmpty() && before.endsWith(active)) before = before.dropLast(active.length)
-        return CorrectionStateMachine.tokenize(before).map { it.text }.takeLast(max)
+        val words = CorrectionStateMachine.tokenize(before).map { it.text }.takeLast(6)
+        context = words
+        return words.takeLast(max)
     }
 
     private fun literal(): String = String(CharArray(composing.size) { composing[it].displayChar })
@@ -741,12 +830,15 @@ class DabBoardService : InputMethodService(),
     }
 
     private fun clearComposing() {
-        decodeGeneration.incrementAndGet()
+        decoding.cancel()
+        context = null
+        afterSpace = false
+        tailEmpty = false
+        shiftSlip = null
         composing.clear()
         deletedTaps.clear()
         composingStart = -1
         replacingExisting = false
-        currentDecode = null
     }
 
     private fun commitDirect(ic: InputConnection, text: String) {
