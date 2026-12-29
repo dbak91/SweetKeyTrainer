@@ -3,7 +3,7 @@
 ## Workflows
 
 1. **Setup.** The home screen walks through enabling SweetKey Trainer and choosing it as the keyboard.
-2. **Stop-any-time training.** Training shows the full keyboard with the user's own theme and layout, and the sweet-spot map is drawn over that same keyboard. Short phrases target the keys with the least evidence, and words already asked are remembered across sessions so they are not repeated. Each tap is matched to the character in the phrase. Stopping, Back or leaving the screen saves progress, including a partly typed word, and training resumes later. Quick, full, daily, stage and free-typing modes remain available.
+2. **Stop-any-time training.** Training shows the full keyboard with the user's own theme and layout, while the sweet-spot map keeps its own fixed dark layout. Short phrases target the keys with the least evidence, and words already asked are remembered across sessions so they are not repeated. Each tap is matched to the character in the phrase. Stopping, Back or leaving the screen saves progress, including a partly typed word, and training resumes later. Quick, full, daily, stage and free-typing modes remain available.
 3. **Everyday learning.** On by default and can be paused.
    - Committed words are held in memory for the whole typing session.
    - Accepted words, chosen suggestions, kept autocorrections, retyped keys, undone corrections and words fixed later are all evidence, each with its own confidence.

@@ -44,7 +44,7 @@ import uk.co.dbak91.dabboard.engine.spatial.point
  * - Customisable Height (80%..130%), Width (78%..100%), One-Handed Left/Right docking
  * - Live translucent 1.5-sigma learned spatial covariance ellipse overlay!
  */
-open class DabKeyboardView(
+class DabKeyboardView(
     context: Context,
     private val spatialCalibrator: PersonalSpatialCalibrator
 ) : View(context) {
@@ -144,15 +144,6 @@ open class DabKeyboardView(
     /** The Shift press the user made just before the letter being delivered. */
     var manualShift: TapEvent? = null
         private set
-    /** Lets the sweet-spot map show another posture than the current screen orientation. */
-    var postureOverride: PostureProfile? = null
-        set(value) {
-            field = value
-            if (value != null && handMode != value.handMode) handMode = value.handMode
-            requestLayout()
-            rebuildVisualKeys()
-            invalidate()
-        }
     var showSpatialOverlay: Boolean = false
         set(value) {
             field = value
@@ -267,7 +258,7 @@ open class DabKeyboardView(
         setMeasuredDimension(w, scaledH + dp(bottomGapDp))
     }
 
-    private fun orientation() = postureOverride?.orientation ?: if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+    private fun orientation() = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
         Orientation.LANDSCAPE
     } else {
         Orientation.PORTRAIT
@@ -885,7 +876,7 @@ open class DabKeyboardView(
             } else {
                 handler.removeCallbacks(longPressRunnable)
                 handler.postDelayed(longPressRunnable, if (slowLongPress) 900L else 380L)
-                if (pageMode == PageMode.LETTERS && btn.letterChar != null && inspectListener == null) {
+                if (pageMode == PageMode.LETTERS && btn.letterChar != null) {
                     val nearest = currentGeometry.findGeometricNearestKey(downX, downY).char
                     val resolved = if (directSpatialKeys) {
                         if (downX == resolvedX && downY == resolvedY) resolvedKey else spatialCalibrator.resolveTapKey(downX, downY, currentGeometry)
@@ -950,14 +941,7 @@ open class DabKeyboardView(
         return btn
     }
 
-    /** When set, keyboard presses pick a key to inspect instead of typing. */
-    var inspectListener: ((Char) -> Unit)? = null
-
     private fun activate(btn: VisualButton, x: Float, y: Float, assisted: Boolean = false) {
-        inspectListener?.let { inspect ->
-            btn.letterChar?.let(inspect)
-            return
-        }
         val now = android.os.SystemClock.uptimeMillis()
         if (debounceTaps && !assisted && btn.id == lastKeyId && now - lastKeyTime < 300L && btn.id != "SHIFT") return
         lastKeyId = btn.id
