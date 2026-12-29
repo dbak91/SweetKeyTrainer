@@ -356,7 +356,7 @@ class TrainingWizardActivity : Activity(), DabKeyboardView.KeyActionListener, Su
         lines.append("Keyboard ${(cal.coverageProgress(posture) * 100).toInt()}% trained; ${cal.coveredLetterCount(posture)} of 26 keys ready.")
         if (evaluated >= 10 && calibratedHits != rawHits) {
             lines.append("\nOn these taps, fixed key boxes were right ${rawHits * 100 / evaluated}% of the time ")
-            lines.append("and your sweet spots ${calibratedHits * 100 / evaluated}%.")
+            lines.append("and your learned key areas ${calibratedHits * 100 / evaluated}%.")
         }
         if (cal.coveredLetterCount(posture) < 26) {
             lines.append("\n\nNext time, training will focus on ")

@@ -10,17 +10,18 @@
 Every thumb misses keys in its own way. SweetKey Trainer maps your personal sweet spot on each key and quietly aims for that spot instead of the middle of the printed letter. Type for a minute, stop whenever you like, and it keeps getting better from your everyday messages.
 
 <p>
-<img src="docs/sweet-spots.png" width="300" alt="Sweet-spot map showing learned tap positions on each key of the keyboard">
+<img src="docs/sweet-spots.png" width="300" alt="Map showing a shaped touch area for each letter with sweet spots and scattered taps">
 <img src="docs/screenshots/training.png" width="292" alt="Training a short phrase on the full SweetKey Trainer keyboard">
 </p>
 
 ## Train once, keep improving
 
 - **A sweet spot for every key.** Each key learns the centre, spread and tilt of your taps. Neighbouring keys lean on each other, so gains spread across the board early on.
+- **Flexible key areas.** Each letter gets its own shaped touch area. If you keep catching F when you mean G, G's area stretches towards F.
 - **Stop-any-time training.** Type short phrases on the same keyboard you use every day, focused on the keys that need it most. Leave mid-word and your progress is saved for next time. Quick, full, daily and free-typing sessions are there too.
 - **Everyday learning.** Words you keep, suggestions you choose, keys you retype and mistakes you go back and fix later all refine your sweet spots. Learning happens when you close the keyboard, so typing stays quick and passing typos don't count.
 - **Every button learns.** As you type day to day, Shift, Backspace, Space, punctuation and Enter learn their own sweet spots too. If you catch Shift instead of A and type "Nd", it can put "and" back.
-- **See your own map.** The **My sweet spots** screen shows where your taps land and which neighbouring keys you mix up most.
+- **See your own map.** The **My sweet spots** screen shows each letter's learned area, where your taps land and which neighbouring keys you mix up most.
 - **Separate profiles per posture.** Two thumbs, left hand, right hand, portrait and landscape each learn on their own.
 
 ## It learns your words too

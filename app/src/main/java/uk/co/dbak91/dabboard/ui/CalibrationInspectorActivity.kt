@@ -100,7 +100,7 @@ class CalibrationInspectorActivity : Activity() {
         root.addView(plotView)
 
         selectedKeyInfoTv = TextView(this).apply {
-            text = "Tap a key on the map to see its details. Keys with no outline still need practice."
+            text = "Each coloured piece is the area that types that letter. Orange rings are your sweet spots. Tap a key for details. Keys with no ring still need practice."
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             setTextColor(Color.parseColor("#FDE68A"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
@@ -410,14 +410,22 @@ class CalibrationInspectorActivity : Activity() {
      */
     private inner class SpatialPlotCanvasView(context: Context) : View(context) {
         private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val areas = uk.co.dbak91.dabboard.ime.view.KeyAreaRenderer(runtime.spatialCalibrator) { invalidate() }
+        private val clipPath = android.graphics.Path()
         private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = dp(1).toFloat()
         }
         private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#CBD5E1")
+            color = Color.parseColor("#F1F5F9")
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
             typeface = Typeface.DEFAULT_BOLD
+        }
+        private val labelHalo = Paint(labelPaint).apply {
+            color = Color.parseColor("#0B1120")
+            style = Paint.Style.STROKE
+            strokeWidth = dp(3).toFloat()
+            strokeJoin = Paint.Join.ROUND
         }
         private val scatterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(145, 56, 189, 248)
@@ -468,16 +476,23 @@ class CalibrationInspectorActivity : Activity() {
             canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), dp(12).toFloat(), dp(12).toFloat(), boxPaint)
 
             val posteriors = runtime.spatialCalibrator.getPosteriorsForGeometry(geom)
+            canvas.save()
+            clipPath.reset()
+            clipPath.addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), dp(12).toFloat(), dp(12).toFloat(), android.graphics.Path.Direction.CW)
+            canvas.clipPath(clipPath)
+            areas.draw(canvas, geom, selectedChar)
+            canvas.restore()
             for (k in geom.keys) {
                 val left = k.cx - k.width * 0.5f
                 val top = k.cy - k.height * 0.5f
-                val right = k.cx + k.width * 0.5f
-                val bot = k.cy + k.height * 0.5f
-                boxPaint.color = if (selectedChar == k.char) Color.parseColor("#334155") else Color.parseColor("#1E293B")
-                borderPaint.color = if (selectedChar == k.char) Color.parseColor("#38BDF8") else Color.parseColor("#334155")
-                canvas.drawRoundRect(left, top, right, bot, dp(6).toFloat(), dp(6).toFloat(), boxPaint)
-                canvas.drawRoundRect(left, top, right, bot, dp(6).toFloat(), dp(6).toFloat(), borderPaint)
-                canvas.drawText(when (k.char) { '-' -> "—"; '\'' -> "’"; else -> k.label.uppercase() }, left + dp(5), top + dp(14), labelPaint)
+                if (k.row == 3) {
+                    val right = k.cx + k.width * 0.5f
+                    val bot = k.cy + k.height * 0.5f
+                    boxPaint.color = if (selectedChar == k.char) Color.parseColor("#334155") else Color.parseColor("#1E293B")
+                    borderPaint.color = if (selectedChar == k.char) Color.parseColor("#38BDF8") else Color.parseColor("#334155")
+                    canvas.drawRoundRect(left, top, right, bot, dp(6).toFloat(), dp(6).toFloat(), boxPaint)
+                    canvas.drawRoundRect(left, top, right, bot, dp(6).toFloat(), dp(6).toFloat(), borderPaint)
+                }
             }
 
             // Recent tap positions mapped into current plot geometry
@@ -511,11 +526,18 @@ class CalibrationInspectorActivity : Activity() {
                 canvas.drawPath(path, ellipseStroke)
                 canvas.drawCircle(mx, my, dp(3).toFloat(), scatterPaint)
             }
+            for (k in geom.keys) {
+                val label = when (k.char) { '-' -> "—"; '\'' -> "’"; else -> k.label.uppercase() }
+                val lx = k.cx - labelPaint.measureText(label) / 2
+                val ly = k.cy - k.height * 0.5f + dp(13)
+                canvas.drawText(label, lx, ly, labelHalo)
+                canvas.drawText(label, lx, ly, labelPaint)
+            }
             canvas.restore()
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (event.actionMasked == MotionEvent.ACTION_UP) select(geom.findGeometricNearestKey(event.x, event.y))
+            if (event.actionMasked == MotionEvent.ACTION_UP) select(areas.keyAt(geom, event.x, event.y) ?: geom.findGeometricNearestKey(event.x, event.y))
             return true
         }
 
@@ -541,7 +563,9 @@ class CalibrationInspectorActivity : Activity() {
                         "Key ${k.label.uppercase()}: no taps learned yet."
                     } else {
                         "Key ${k.label.uppercase()}: ${post.rawObservationCount} taps. You land ${kotlin.math.abs(dx)}% of a key " +
-                            "${if (dx >= 0) "right" else "left"} and ${kotlin.math.abs(dy)}% ${if (dy >= 0) "down" else "up"}, with a $spread spread."
+                            "${if (dx >= 0) "right" else "left"} and ${kotlin.math.abs(dy)}% ${if (dy >= 0) "down" else "up"}, with a $spread spread." +
+                            runtime.spatialCalibrator.stretchesOf(k.char, geom.posture).takeIf { it.isNotEmpty() }
+                                ?.joinToString(", ", prefix = " Its area stretches towards ", postfix = ".") { it.uppercase() }.orEmpty()
                     }
                     resetKeyBtn.visibility = if (post.rawObservationCount > 0) View.VISIBLE else View.GONE                }
                 invalidate()

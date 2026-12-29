@@ -181,7 +181,7 @@ class MainActivity : Activity() {
             }
         }
         layoutCard.addFull(autoButton)
-        layoutCard.addFull(toggle("Use sweet spots for each key", s.directSpatialKeys) { s.directSpatialKeys = it })
+        layoutCard.addFull(toggle("Use your learned area for each key", s.directSpatialKeys) { s.directSpatialKeys = it })
         lateinit var holdButton: Button
         holdButton = button("Hold symbols on keys: ${s.holdSymbols.label}") {
             choose("Hold symbols on keys", HoldSymbolStyle.entries, s.holdSymbols, { it.label }) {

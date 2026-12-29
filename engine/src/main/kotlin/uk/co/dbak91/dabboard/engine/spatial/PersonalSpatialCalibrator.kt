@@ -140,6 +140,8 @@ class PerKeyNiwState(
     val longTerm: DecayedBivariateStats = DecayedBivariateStats(),
     val shortTerm: DecayedBivariateStats = DecayedBivariateStats()
 ) {
+    val lobes = ArrayList<KeyLobe>(2)
+
     /** Recent tap positions on this key, kept for the sweet-spot map. */
     val scatter = ArrayDeque<Pair<Double, Double>>()
 
@@ -302,7 +304,7 @@ class PersonalSpatialCalibrator(
             } else {
                 defaultLogLikelihood(u, v)
             }
-            out[k.char] = ll
+            out[k.char] = ll + lobeBonus(geometry.posture, k.char, u, v) * DECODER_LOBE_SHARE
         }
         return out
     }
@@ -317,7 +319,8 @@ class PersonalSpatialCalibrator(
             val k = keys[i]
             val u = ((x - k.cx) / geometry.keyPitchW).toDouble()
             val v = ((y - k.cy) / geometry.keyPitchH).toDouble()
-            out[i] = posteriors[k.char]?.logLikelihood(u, v) ?: defaultLogLikelihood(u, v)
+            out[i] = (posteriors[k.char]?.logLikelihood(u, v) ?: defaultLogLikelihood(u, v)) +
+                lobeBonus(geometry.posture, k.char, u, v) * DECODER_LOBE_SHARE
         }
         return out
     }
@@ -443,6 +446,7 @@ class PersonalSpatialCalibrator(
         val weight = baseWeight * robustFactor(state.longTerm, u, v)
         state.observe(u, v, weight = weight)
         state.addScatter(u, v)
+        shapeBlob(postureKeys, state, targetKey, initialNearest, rawX, rawY, geometry, u, v, baseWeight)
 
         // Update hierarchical thumb-zone statistics
         if (targetKey.thumbZone != ThumbZone.CENTER_SHARED) {
@@ -489,6 +493,102 @@ class PersonalSpatialCalibrator(
         recentTelemetry.addLast(obs)
     }
 
+    private fun shapeBlob(
+        keys: HashMap<Char, PerKeyNiwState>,
+        state: PerKeyNiwState,
+        target: KeySpec,
+        nearest: Char,
+        x: Float,
+        y: Float,
+        geometry: KeyboardLayoutGeometry,
+        u: Double,
+        v: Double,
+        weight: Double
+    ) {
+        if (target.row == 3) return
+        val hit = geometry.keyFor(nearest)
+        var grown: Char? = null
+        if (hit != null && KeyBlobs.isLetterPair(target, hit) && geometry.areAdjacent(target.char, nearest)) {
+            KeyBlobs.record(state.lobes, nearest, u, v, weight)
+            grown = nearest
+        } else if (nearest == target.char) {
+            // Taps that keep drifting towards an existing stretch keep it alive.
+            for (l in state.lobes) {
+                val du = u - l.u
+                val dv = v - l.v
+                if (du * du + dv * dv < 0.09) {
+                    l.weight = min(KeyLobe.MAX_WEIGHT, l.weight + 0.5 * weight)
+                    grown = l.towards
+                    break
+                }
+            }
+        }
+        KeyBlobs.decay(state.lobes, grown)
+        for ((other, st) in keys) {
+            if (other == target.char || st.lobes.isEmpty()) continue
+            val lobe = st.lobes.firstOrNull { it.towards == target.char } ?: continue
+            val k = geometry.keyFor(other) ?: continue
+            val (ou, ov) = geometry.toNormalizedOffset(x, y, k)
+            KeyBlobs.pushBack(lobe, ou, ov, weight)
+        }
+    }
+
+    private val activeLobes = HashMap<PostureProfile, HashMap<Char, Array<ActiveLobe>>>()
+
+    private fun buildLobes(posture: PostureProfile, posteriors: Map<Char, KeyGaussianPosterior>) {
+        val out = HashMap<Char, Array<ActiveLobe>>()
+        keyStatesByPosture[posture]?.forEach { (c, st) ->
+            if (st.lobes.isEmpty()) return@forEach
+            val post = posteriors[c] ?: return@forEach
+            val list = st.lobes.filter { it.strength > 0.0 }.map { l ->
+                // Only the part the sweet spot does not already cover needs extra reach.
+                val covered = post.mahalanobisSquared(l.u, l.v)
+                val s = l.strength * (covered / 2.0).coerceIn(0.35, 1.0)
+                ActiveLobe(c, l.towards, post.muU, post.muV, l.u, l.v, s)
+            }
+            if (list.isNotEmpty()) out[c] = list.toTypedArray()
+        }
+        activeLobes[posture] = out
+    }
+
+    private fun lobeBonus(posture: PostureProfile, key: Char, u: Double, v: Double): Double {
+        val lobes = activeLobes[posture]?.get(key) ?: return 0.0
+        var best = 0.0
+        for (l in lobes) best = max(best, l.bonus(u, v))
+        return best
+    }
+
+    /** Neighbours each key's area currently stretches towards. */
+    @Synchronized
+    fun stretchesOf(key: Char, posture: PostureProfile): List<Char> =
+        keyStatesByPosture[posture]?.get(key.lowercaseChar())?.lobes.orEmpty()
+            .filter { it.strength >= 0.2 }.sortedByDescending { it.weight }.map { it.towards }
+
+    /** Lays out the learned letter areas on a grid for drawing. */
+    @Synchronized
+    fun keyAreaMap(geometry: KeyboardLayoutGeometry, cell: Float): KeyAreaMap {
+        val cols = kotlin.math.ceil(geometry.totalWidthPx / cell).toInt()
+        val rows = kotlin.math.ceil(geometry.keyPitchH * 3 / cell).toInt()
+        val owner = IntArray(cols * rows) { -1 }
+        val index = HashMap<Char, Int>()
+        geometry.keys.forEachIndexed { i, k -> index[k.char] = i }
+        val left = geometry.activeViewportLeftPx
+        val right = left + geometry.activeViewportWidthPx
+        for (r in 0 until rows) {
+            val y = min((r + 0.5f) * cell, geometry.keyPitchH * 3 - 0.5f)
+            for (c in 0 until cols) {
+                val x = (c + 0.5f) * cell
+                if (x < left || x > right) continue
+                // Leave the Shift and Delete slots empty.
+                if (y > geometry.keyPitchH * 2 && (x < left + geometry.keyPitchW * 1.5f || x > right - geometry.keyPitchW * 1.5f)) continue
+                owner[r * cols + c] = index[resolveTapKey(x, y, geometry)] ?: -1
+            }
+        }
+        val map = KeyAreaMap(cols, rows, cell, owner)
+        map.tidy()
+        return map
+    }
+
     @Synchronized
     fun getPosteriorsForGeometry(geometry: KeyboardLayoutGeometry): Map<Char, KeyGaussianPosterior> {
         return ensurePosteriors(geometry).toMap()
@@ -514,6 +614,10 @@ class PersonalSpatialCalibrator(
     fun resetKey(keyChar: Char, posture: PostureProfile? = null) {
         val lc = keyChar.lowercaseChar()
         controls.forgetLetter(lc, posture)
+        for ((p, kMap) in keyStatesByPosture) {
+            if (posture != null && p != posture) continue
+            for (st in kMap.values) st.lobes.removeAll { it.towards == lc }
+        }
         if (posture != null) {
             keyStatesByPosture[posture]?.remove(lc)
             version++; cachedPosteriors.remove(posture)
@@ -638,7 +742,7 @@ class PersonalSpatialCalibrator(
         val au = lu - post.muU
         val av = lv - post.muV
         if (au * au + av * av < 0.28 * 0.28) return ResolvedTouch(letter, null)
-        val ls = fit(post, lu, lv)
+        val ls = fit(post, lu, lv) + lobeBonus(posture, letter, lu, lv)
         for (o in all) {
             if (controls.samples(o.key, posture) < COVERAGE_SAMPLES) continue
             val (ou, ov) = o.offset(x, y, geometry)
@@ -655,6 +759,7 @@ class PersonalSpatialCalibrator(
         zoneStatsByPosture.clear()
         version++; cachedPosteriors.clear()
         confusionCounts.clear()
+        activeLobes.clear()
         recentTelemetry.clear()
         totalConfirmedObservations = 0
         calibrationSessionsCompleted = 0
@@ -667,6 +772,7 @@ class PersonalSpatialCalibrator(
     fun exportStateLines(): List<String> {
         val lines = ArrayList<String>()
         lines.add("META\t$totalConfirmedObservations\t$calibrationSessionsCompleted")
+        lines.add("BLOBS\t1")
         for ((posture, kMap) in keyStatesByPosture) {
             for ((ch, st) in kMap) {
                 val lt = st.longTerm
@@ -676,6 +782,7 @@ class PersonalSpatialCalibrator(
                         "${lt.effectiveN}\t${lt.rawCount}\t${lt.meanU}\t${lt.meanV}\t${lt.sUU}\t${lt.sUV}\t${lt.sVV}\t" +
                         "${sh.effectiveN}\t${sh.rawCount}\t${sh.meanU}\t${sh.meanV}\t${sh.sUU}\t${sh.sUV}\t${sh.sVV}"
                 )
+                for (l in st.lobes) lines.add("LOBE\t${posture.storageKey}\t$ch\t${l.towards}\t${l.u}\t${l.v}\t${l.weight}")
                 if (st.scatter.isNotEmpty()) {
                     lines.add("DOTS\t${posture.storageKey}\t$ch\t" + st.scatter.joinToString(",") { (u, v) ->
                         "${Math.round(u * 1000)}:${Math.round(v * 1000)}"
@@ -701,10 +808,21 @@ class PersonalSpatialCalibrator(
     @Synchronized
     fun importStateLines(lines: Iterable<String>) {
         resetAll()
+        var hasBlobs = false
         for (line in lines) {
             if (line.isBlank()) continue
             val p = line.split('\t')
             when (p[0]) {
+                "BLOBS" -> hasBlobs = true
+                "LOBE" -> if (p.size >= 7) {
+                    val ch = p[2].firstOrNull() ?: continue
+                    val to = p[3].firstOrNull() ?: continue
+                    val st = keyStatesByPosture[PostureProfile.fromStorageKey(p[1])]?.get(ch) ?: continue
+                    val u = p[4].toDoubleOrNull() ?: continue
+                    val v = p[5].toDoubleOrNull() ?: continue
+                    val w = p[6].toDoubleOrNull() ?: continue
+                    if (u.isFinite() && v.isFinite() && w.isFinite()) st.lobes.add(KeyLobe(to, u, v, w.coerceIn(0.0, KeyLobe.MAX_WEIGHT)))
+                }
                 "META" -> if (p.size >= 3) {
                     totalConfirmedObservations = p[1].toIntOrNull() ?: 0
                     calibrationSessionsCompleted = p[2].toIntOrNull() ?: 0
@@ -752,7 +870,24 @@ class PersonalSpatialCalibrator(
             }
         }
         for (kMap in keyStatesByPosture.values) for (st in kMap.values) st.seedScatter()
+        if (!hasBlobs) seedLobes()
         version++; cachedPosteriors.clear()
+    }
+
+    /** Rebuilds stretches from the neighbour mix-ups recorded by older versions. */
+    private fun seedLobes() {
+        for ((pair, count) in confusionCounts) {
+            if (count < 2) continue
+            val (from, to) = pair
+            val (ou, ov) = KeyBlobs.standardOffset(from, to) ?: continue
+            val kMap = keyStatesByPosture.values.maxByOrNull { it[from]?.longTerm?.rawCount ?: 0 } ?: continue
+            val st = kMap[from] ?: continue
+            val share = count.toDouble() / max(1, st.longTerm.rawCount)
+            if (share < 0.08) continue
+            val weight = min(KeyLobe.FULL, count * min(1.0, share * 3))
+            if (weight <= KeyLobe.START) continue
+            st.lobes.add(KeyLobe(to, ou * 0.62, ov * 0.62, weight))
+        }
     }
 
     /**
@@ -769,23 +904,34 @@ class PersonalSpatialCalibrator(
 
         var best = geometric
         var bestScore = Double.NEGATIVE_INFINITY
-        val (gu, gv) = geometry.toNormalizedOffset(x, y, geometric)
-        val geometricScore = posteriors[geometric.char]?.logLikelihood(gu, gv) ?: defaultLogLikelihood(gu, gv)
-
-        for (k in geometry.keysWithinRadius(x, y, 2.2)) {
-            val post = posteriors[k.char] ?: continue
+        var anchor = Double.MAX_VALUE
+        var anchored: Char? = null
+        val pw = geometry.keyPitchW
+        val ph = geometry.keyPitchH
+        for (k in geometry.keys) {
             if ((k.row == 3) != (geometric.row == 3)) continue
-            val (u, v) = geometry.toNormalizedOffset(x, y, k)
+            val u = ((x - k.cx) / pw).toDouble()
+            val v = ((y - k.cy) / ph).toDouble()
+            val r2 = u * u + v * v
+            if (r2 > 4.84) continue
+            val post = posteriors[k.char] ?: continue
             val au = u - post.muU
             val av = v - post.muV
-            if (au * au + av * av <= ANCHOR_RADIUS * ANCHOR_RADIUS) return k.char
-            val score = post.logLikelihood(u, v)
+            val a2 = au * au + av * av
+            if (a2 <= ANCHOR_RADIUS * ANCHOR_RADIUS && a2 < anchor) {
+                anchor = a2
+                anchored = k.char
+            }
+            var score = post.logLikelihood(u, v) + lobeBonus(geometry.posture, k.char, u, v)
+            if (k === geometric) score += 0.15
+            // Areas fade out smoothly at their furthest reach so no stray islands form.
+            if (r2 > REACH_START) score -= (r2 - REACH_START) * 12.0
             if (score > bestScore) {
                 bestScore = score
                 best = k
             }
         }
-        return if (bestScore - geometricScore > 0.15) best.char else geometric.char
+        return anchored ?: best.char
     }
 
     @Synchronized
@@ -905,6 +1051,7 @@ class PersonalSpatialCalibrator(
             built[k.char] = post
         }
         cachedPosteriors[posture] = built
+        buildLobes(posture, built)
         cachedFor[posture] = geometry
         version++
         return built
@@ -921,5 +1068,7 @@ class PersonalSpatialCalibrator(
         const val COVERAGE_SAMPLES = 6
         const val MISSING_KEY_SCORE = -7.0
         private const val ANCHOR_RADIUS = 0.18
+        private const val REACH_START = 1.1 * 1.1
+        private const val DECODER_LOBE_SHARE = 0.6
     }
 }
