@@ -1,0 +1,724 @@
+package uk.co.dbak91.dabboard.engine.spatial
+
+import uk.co.dbak91.dabboard.engine.model.KeySpec
+import uk.co.dbak91.dabboard.engine.model.KeyboardLayoutGeometry
+import uk.co.dbak91.dabboard.engine.model.PostureProfile
+import uk.co.dbak91.dabboard.engine.model.ThumbZone
+import uk.co.dbak91.dabboard.engine.model.TouchObservation
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Analytical 2x2 posterior predictive Gaussian & 2-sigma rotated covariance ellipse for a single key.
+ * Captures both directional offset (muU, muV) and diagonal thumb-approach skew (covUV != 0).
+ */
+data class KeyGaussianPosterior(
+    val keyChar: Char,
+    val muU: Double,
+    val muV: Double,
+    val varU: Double,
+    val covUV: Double,
+    val varV: Double,
+    val effectiveSamples: Double,
+    val rawObservationCount: Int
+) {
+    val det: Double
+    val invUU: Double
+    val invUV: Double
+    val invVV: Double
+    val logNormConst: Double
+
+    // Principal ellipse axes (1-sigma in key-pitch units) and tilt angle in radians for visual calibration plots
+    val majorSigma: Double
+    val minorSigma: Double
+    val tiltAngleRad: Double
+
+    init {
+        // Eigenvalue decomposition of 2x2 symmetric matrix [[varU, covUV], [covUV, varV]]
+        val halfTrace = 0.5 * (varU + varV)
+        val rawDet = varU * varV - covUV * covUV
+        val disc = sqrt(max(0.0, halfTrace * halfTrace - rawDet))
+        val minEig = MIN_SIGMA * MIN_SIGMA
+        val maxEig = MAX_SIGMA * MAX_SIGMA
+
+        val eig1 = (halfTrace + disc).coerceIn(minEig, maxEig)
+        val eig2 = (halfTrace - disc).coerceIn(minEig, maxEig)
+        val angle = 0.5 * atan2(2.0 * covUV, varU - varV)
+
+        val c = cos(angle)
+        val s = sin(angle)
+        // Reconstruct guaranteed positive-definite clamped covariance matrix
+        val cUU = c * c * eig1 + s * s * eig2
+        val cVV = s * s * eig1 + c * c * eig2
+        val cUV = c * s * (eig1 - eig2)
+
+        det = max(1e-6, cUU * cVV - cUV * cUV)
+        invUU = cVV / det
+        invUV = -cUV / det
+        invVV = cUU / det
+        logNormConst = -0.5 * (2.0 * ln(2.0 * Math.PI) + ln(det))
+
+        majorSigma = sqrt(eig1)
+        minorSigma = sqrt(eig2)
+        tiltAngleRad = angle
+    }
+
+    /**
+     * Squared Mahalanobis distance from key's learned touch distribution.
+     */
+    fun mahalanobisSquared(u: Double, v: Double): Double {
+        val du = u - muU
+        val dv = v - muV
+        return du * du * invUU + 2.0 * du * dv * invUV + dv * dv * invVV
+    }
+
+    /**
+     * Bounded log-likelihood ln P(u, v | key), capped smoothly at MAX_OUTLIER_NATS so rare cognitive
+     * typos don't cause numeric underflow.
+     */
+    fun logLikelihood(u: Double, v: Double): Double {
+        val m2 = mahalanobisSquared(u, v)
+        val raw = logNormConst - 0.5 * m2
+        return max(raw, logNormConst - MAX_MAHALANOBIS_SQ * 0.5)
+    }
+
+    companion object {
+        const val MIN_SIGMA = 0.17
+        const val MAX_SIGMA = 0.72
+        const val DEFAULT_SIGMA_U = 0.37
+        const val DEFAULT_SIGMA_V = 0.41
+        const val MAX_MAHALANOBIS_SQ = 22.0
+    }
+}
+
+/**
+ * Exponentially decayed Welford online bivariate moments (maintains separate Short-Term & Long-Term tracks).
+ */
+data class DecayedBivariateStats(
+    var effectiveN: Double = 0.0,
+    var rawCount: Int = 0,
+    var meanU: Double = 0.0,
+    var meanV: Double = 0.0,
+    var sUU: Double = 0.0,
+    var sUV: Double = 0.0,
+    var sVV: Double = 0.0
+) {
+    fun update(u: Double, v: Double, decay: Double, weight: Double = 1.0) {
+        // Clamp extreme wild stray touches (> 2.6 key pitches from intended key) so dropped-phone taps don't poison covariance
+        if (u * u + v * v > 6.76) return
+
+        effectiveN = effectiveN * decay + weight
+        rawCount += 1
+        sUU *= decay
+        sUV *= decay
+        sVV *= decay
+
+        val du = u - meanU
+        val dv = v - meanV
+        val alpha = weight / max(effectiveN, 1e-6)
+        meanU += alpha * du
+        meanV += alpha * dv
+        val du2 = u - meanU
+        val dv2 = v - meanV
+
+        sUU += weight * du * du2
+        sUV += weight * du * dv2
+        sVV += weight * dv * dv2
+    }
+}
+
+/**
+ * Per-key dual-timescale Normal-Inverse-Wishart (NIW) Bayesian state.
+ */
+class PerKeyNiwState(
+    val keyChar: Char,
+    val longTerm: DecayedBivariateStats = DecayedBivariateStats(),
+    val shortTerm: DecayedBivariateStats = DecayedBivariateStats()
+) {
+    fun observe(
+        u: Double,
+        v: Double,
+        weight: Double = 1.0,
+        ltDecay: Double = 0.998,
+        stDecay: Double = 0.93
+    ) {
+        longTerm.update(u, v, decay = ltDecay, weight = weight)
+        shortTerm.update(u, v, decay = stDecay, weight = weight)
+    }
+
+    /**
+     * Computes posterior predictive Gaussian combining:
+     * 1. Hierarchical thumb-zone prior mean (mu0U, mu0V)
+     * 2. Long-term established physical habit (effective window ~500 taps/key)
+     * 3. Short-term recent posture shift (effective window ~14 taps/key), gated by confidence threshold
+     */
+    fun computePosterior(
+        zonePriorU: Double,
+        zonePriorV: Double,
+        minConfidenceForShift: Double
+    ): KeyGaussianPosterior {
+        // Early evidence fades in smoothly; the prior term matches what an unseen key receives.
+        if (longTerm.effectiveN < minConfidenceForShift) {
+            val ramp = (longTerm.effectiveN / max(minConfidenceForShift, 1.0)).coerceIn(0.0, 1.0)
+            val own = longTerm.effectiveN * ramp
+            val priorWeight = 7.0
+            val muU = (priorWeight * zonePriorU + own * longTerm.meanU) / (priorWeight + own)
+            val muV = (priorWeight * zonePriorV + own * longTerm.meanV) / (priorWeight + own)
+            return KeyGaussianPosterior(
+                keyChar = keyChar,
+                muU = muU,
+                muV = muV,
+                varU = KeyGaussianPosterior.DEFAULT_SIGMA_U * KeyGaussianPosterior.DEFAULT_SIGMA_U,
+                covUV = 0.0,
+                varV = KeyGaussianPosterior.DEFAULT_SIGMA_V * KeyGaussianPosterior.DEFAULT_SIGMA_V,
+                effectiveSamples = longTerm.effectiveN,
+                rawObservationCount = longTerm.rawCount
+            )
+        }
+
+        val kappa0 = 7.0
+        val nu0 = 11.0
+        val dofPrior = nu0 - 3.0 // 8.0
+        val psi0UU = dofPrior * (KeyGaussianPosterior.DEFAULT_SIGMA_U * KeyGaussianPosterior.DEFAULT_SIGMA_U)
+        val psi0VV = dofPrior * (KeyGaussianPosterior.DEFAULT_SIGMA_V * KeyGaussianPosterior.DEFAULT_SIGMA_V)
+
+        // Blend long-term (75%) and short-term (25% once short-term effectiveN >= 4.5)
+        val stBlend = if (shortTerm.effectiveN >= 4.5) 0.25 else 0.0
+        val ltBlend = 1.0 - stBlend
+
+        val empMeanU = ltBlend * longTerm.meanU + stBlend * shortTerm.meanU
+        val empMeanV = ltBlend * longTerm.meanV + stBlend * shortTerm.meanV
+
+        val n = longTerm.effectiveN
+        val postKappa = kappa0 + n
+        // Cap maximum mean shift at +/- 0.68 key pitches so a key never hijacks an entire distant key's center
+        val rawMuU = ((kappa0 * zonePriorU + n * empMeanU) / postKappa).coerceIn(-0.68, 0.68)
+        val rawMuV = ((kappa0 * zonePriorV + n * empMeanV) / postKappa).coerceIn(-0.68, 0.68)
+
+        val diffU = empMeanU - zonePriorU
+        val diffV = empMeanV - zonePriorV
+        val crossWeight = (kappa0 * n) / postKappa
+
+        val postDof = nu0 + n - 3.0
+        val postVarU = (psi0UU + longTerm.sUU + crossWeight * diffU * diffU) / postDof
+        val postCovUV = (longTerm.sUV + crossWeight * diffU * diffV) / postDof
+        val postVarV = (psi0VV + longTerm.sVV + crossWeight * diffV * diffV) / postDof
+
+        return KeyGaussianPosterior(
+            keyChar = keyChar,
+            muU = rawMuU,
+            muV = rawMuV,
+            varU = postVarU,
+            covUV = postCovUV,
+            varV = postVarV,
+            effectiveSamples = n,
+            rawObservationCount = longTerm.rawCount
+        )
+    }
+}
+
+/**
+ * DABBOARD's Primary Differentiator (Section 3):
+ * Individual Physical Touch Calibration Engine.
+ *
+ * - Maintains stratified NIW anisotropic 2x2 covariance models per PostureProfile
+ *   (Portrait Two-Thumb, Portrait Left-Hand, Portrait Right-Hand, Landscape).
+ * - Learns hierarchical Left-Thumb and Right-Thumb directional zone priors plus independent per-key
+ *   skewed covariance matrices.
+ * - Strictly distinguishes initial registered key from confirmed accepted/intended key.
+ * - Preserves all spatial data across keyboard height/width resizing via pitch-normalized coordinates.
+ */
+class PersonalSpatialCalibrator(
+    var everydayMinConfidenceSamples: Double = 4.0,
+    var calibratedTrainingMinSamples: Double = 2.0
+) {
+    private val keyStatesByPosture = HashMap<PostureProfile, HashMap<Char, PerKeyNiwState>>()
+    private val zoneStatsByPosture = HashMap<PostureProfile, HashMap<ThumbZone, DecayedBivariateStats>>()
+    private val cachedPosteriors = HashMap<PostureProfile, HashMap<Char, KeyGaussianPosterior>>()
+    private val recentTelemetry = ArrayDeque<TouchObservation>(256)
+
+    var totalConfirmedObservations: Int = 0
+        private set
+
+    var calibrationSessionsCompleted: Int = 0
+
+    // Confusion matrix counter: pair(intendedChar, initialGeometricChar) -> count
+    private val confusionCounts = HashMap<Pair<Char, Char>, Int>()
+
+    /**
+     * Scores all keys (or plausible nearby keys) for a single physical touch (x, y) on [geometry].
+     * Returns map of keyChar -> spatial log-likelihood ln P(x, y | key).
+     */
+    @Synchronized
+    fun scoreTouchAllKeys(
+        x: Float,
+        y: Float,
+        geometry: KeyboardLayoutGeometry
+    ): Map<Char, Double> {
+        val posteriors = ensurePosteriors(geometry)
+        val out = HashMap<Char, Double>(geometry.keys.size * 4 / 3 + 4)
+        for (k in geometry.keys) {
+            val (u, v) = geometry.toNormalizedOffset(x, y, k)
+            val post = posteriors[k.char]
+            val ll = if (post != null) {
+                post.logLikelihood(u, v)
+            } else {
+                defaultLogLikelihood(u, v)
+            }
+            out[k.char] = ll
+        }
+        return out
+    }
+
+    /**
+     * Returns the single highest-likelihood key under the learned personal spatial model.
+     */
+    @Synchronized
+    fun predictMostLikelyKey(x: Float, y: Float, geometry: KeyboardLayoutGeometry): Pair<Char, Double> {
+        val scores = scoreTouchAllKeys(x, y, geometry)
+        var bestChar = geometry.findGeometricNearestKey(x, y).char
+        var bestScore = Double.NEGATIVE_INFINITY
+        for ((ch, sc) in scores) {
+            if (sc > bestScore) {
+                bestScore = sc
+                bestChar = ch
+            }
+        }
+        return bestChar to bestScore
+    }
+
+    /**
+     * Scores an entire candidate word against a sequence of physical tap events.
+     * Supports substitution, omission (missed tap), and insertion/transposition penalties smoothly.
+     */
+    fun scoreWordAgainstTaps(
+        candidateWord: String,
+        perTapKeyScores: List<Map<Char, Double>>
+    ): Double {
+        if (perTapKeyScores.isEmpty()) return 0.0
+        val cleanWord = candidateWord.lowercase()
+        val m = perTapKeyScores.size
+        val n = cleanWord.length
+
+        // Fast exact-length path (most common case): sum per-position log-likelihoods with transposition check
+        if (m == n) {
+            var total = 0.0
+            var i = 0
+            while (i < n) {
+                val c = cleanWord[i]
+                val direct = perTapKeyScores[i][c] ?: MISSING_KEY_SCORE
+                // Check if swapping adjacent taps (i, i+1) dramatically improves spatial fit (thumb timing transposition!)
+                if (i + 1 < n && cleanWord[i] != cleanWord[i + 1]) {
+                    val nextDirect = perTapKeyScores[i + 1][cleanWord[i + 1]] ?: MISSING_KEY_SCORE
+                    val swapped1 = perTapKeyScores[i][cleanWord[i + 1]] ?: MISSING_KEY_SCORE
+                    val swapped2 = perTapKeyScores[i + 1][cleanWord[i]] ?: MISSING_KEY_SCORE
+                    if (swapped1 + swapped2 - 1.35 > direct + nextDirect) {
+                        total += (swapped1 + swapped2 - 1.35)
+                        i += 2
+                        continue
+                    }
+                }
+                total += direct
+                i++
+            }
+            return total
+        }
+
+        // Dynamic programming alignment for +/- 1 or 2 length differences (dropped letter or accidental double-tap)
+        val insertionPenalty = -3.6
+        val dp = Array(m + 1) { DoubleArray(n + 1) { -1e9 } }
+        dp[0][0] = 0.0
+        fun gap(j: Int): Double {
+            val c = cleanWord[j - 1]
+            return when {
+                c == '\'' -> -0.6
+                j > 1 && cleanWord[j - 2] == c -> -2.6
+                else -> -3.6
+            }
+        }
+        for (i in 1..m) dp[i][0] = i * insertionPenalty
+        for (j in 1..n) dp[0][j] = dp[0][j - 1] + gap(j)
+
+        for (i in 1..m) {
+            val tapMap = perTapKeyScores[i - 1]
+            for (j in 1..n) {
+                if (kotlin.math.abs(i - j) > 3) continue
+                val matchScore = dp[i - 1][j - 1] + (tapMap[cleanWord[j - 1]] ?: MISSING_KEY_SCORE)
+                val delScore = dp[i][j - 1] + gap(j)
+                val insScore = dp[i - 1][j] + insertionPenalty
+                dp[i][j] = max(matchScore, max(delScore, insScore))
+            }
+        }
+        return dp[m][n]
+    }
+
+    /**
+     * Records a CONFIRMED touch observation (either from interactive calibration with known ground-truth
+     * target, or from normal typing AFTER the user accepts/commits the word without reverting it!).
+     */
+    @Synchronized
+    fun recordConfirmedTouch(
+        rawX: Float,
+        rawY: Float,
+        confirmedIntendedChar: Char,
+        geometry: KeyboardLayoutGeometry,
+        isExplicitCalibrationOrRetype: Boolean = false,
+        wasDeletedAndRetyped: Boolean = false,
+        interKeyMs: Long = 0L,
+        prevChar: Char? = null,
+        nextChar: Char? = null,
+        pressure: Float = 0.5f,
+        touchMajorPx: Float = 0f,
+        timestampMs: Long = System.currentTimeMillis(),
+        confidence: Double = 1.0
+    ) {
+        val targetLower = confirmedIntendedChar.lowercaseChar()
+        val targetKey = geometry.keyFor(targetLower) ?: return
+        val initialNearest = geometry.findGeometricNearestKey(rawX, rawY).char
+        val (u, v) = geometry.toNormalizedOffset(rawX, rawY, targetKey)
+        if (u * u + v * v > 6.76) return
+
+        // Explicit calibration or backspace-retype carries higher observation weight than passive commit
+        val baseWeight = when {
+            wasDeletedAndRetyped -> 1.3
+            isExplicitCalibrationOrRetype -> 1.25
+            else -> 1.0
+        } * confidence.coerceIn(0.05, 2.0)
+
+        val posture = geometry.posture
+        val postureKeys = keyStatesByPosture.getOrPut(posture) { HashMap() }
+        val state = postureKeys.getOrPut(targetLower) { PerKeyNiwState(targetLower) }
+        val weight = baseWeight * robustFactor(state.longTerm, u, v)
+        state.observe(u, v, weight = weight)
+
+        // Update hierarchical thumb-zone statistics
+        if (targetKey.thumbZone != ThumbZone.CENTER_SHARED) {
+            val zMap = zoneStatsByPosture.getOrPut(posture) { HashMap() }
+            val zStats = zMap.getOrPut(targetKey.thumbZone) { DecayedBivariateStats() }
+            zStats.update(u, v, decay = 0.998, weight = weight)
+        }
+
+        if (initialNearest != targetLower) {
+            val pair = targetLower to initialNearest
+            confusionCounts[pair] = (confusionCounts[pair] ?: 0) + 1
+        }
+
+        totalConfirmedObservations += 1
+        cachedPosteriors.remove(posture) // Invalidate posture cache so next tap uses updated NIW posterior
+
+        val wpm = if (interKeyMs in 30..1500) (12000.0 / interKeyMs) else 0.0
+        val obs = TouchObservation(
+            rawX = rawX,
+            rawY = rawY,
+            normU = u,
+            normV = v,
+            initialRegisteredKey = initialNearest,
+            intendedKey = targetLower,
+            acceptedKey = targetLower,
+            wasCorrected = (initialNearest != targetLower),
+            wasDeletedAndRetyped = wasDeletedAndRetyped,
+            interKeyMs = interKeyMs,
+            instantWpm = wpm,
+            prevChar = prevChar,
+            nextChar = nextChar,
+            inferredFinger = geometry.inferFinger(rawX, null, interKeyMs),
+            layoutWidthPx = geometry.totalWidthPx,
+            layoutHeightPx = geometry.totalHeightPx,
+            keyPitchW = geometry.keyPitchW,
+            keyPitchH = geometry.keyPitchH,
+            posture = posture,
+            pressure = pressure,
+            touchMajorPx = touchMajorPx,
+            timestampMs = timestampMs
+        )
+        if (recentTelemetry.size >= 256) recentTelemetry.removeFirst()
+        recentTelemetry.addLast(obs)
+    }
+
+    @Synchronized
+    fun getPosteriorsForGeometry(geometry: KeyboardLayoutGeometry): Map<Char, KeyGaussianPosterior> {
+        return ensurePosteriors(geometry).toMap()
+    }
+
+    @Synchronized
+    fun getTopConfusedKeyPairs(limit: Int = 8): List<Pair<Pair<Char, Char>, Int>> {
+        return confusionCounts.entries
+            .sortedByDescending { it.value }
+            .take(limit)
+            .map { it.key to it.value }
+    }
+
+    @Synchronized
+    fun getRecentTelemetry(): List<TouchObservation> = recentTelemetry.toList()
+
+    @Synchronized
+    fun resetKey(keyChar: Char, posture: PostureProfile? = null) {
+        val lc = keyChar.lowercaseChar()
+        if (posture != null) {
+            keyStatesByPosture[posture]?.remove(lc)
+            cachedPosteriors.remove(posture)
+        } else {
+            keyStatesByPosture.values.forEach { it.remove(lc) }
+            cachedPosteriors.clear()
+        }
+    }
+
+    @Synchronized
+    fun resetAll() {
+        keyStatesByPosture.clear()
+        zoneStatsByPosture.clear()
+        cachedPosteriors.clear()
+        confusionCounts.clear()
+        recentTelemetry.clear()
+        totalConfirmedObservations = 0
+        calibrationSessionsCompleted = 0
+    }
+
+    /**
+     * Compact TSV serialization for SQLite / JSON export & cross-session persistence.
+     */
+    @Synchronized
+    fun exportStateLines(): List<String> {
+        val lines = ArrayList<String>()
+        lines.add("META\t$totalConfirmedObservations\t$calibrationSessionsCompleted")
+        for ((posture, kMap) in keyStatesByPosture) {
+            for ((ch, st) in kMap) {
+                val lt = st.longTerm
+                val sh = st.shortTerm
+                lines.add(
+                    "KEY\t${posture.storageKey}\t$ch\t" +
+                        "${lt.effectiveN}\t${lt.rawCount}\t${lt.meanU}\t${lt.meanV}\t${lt.sUU}\t${lt.sUV}\t${lt.sVV}\t" +
+                        "${sh.effectiveN}\t${sh.rawCount}\t${sh.meanU}\t${sh.meanV}\t${sh.sUU}\t${sh.sUV}\t${sh.sVV}"
+                )
+            }
+        }
+        for ((posture, zMap) in zoneStatsByPosture) {
+            for ((zone, zs) in zMap) {
+                lines.add(
+                    "ZONE\t${posture.storageKey}\t${zone.name}\t" +
+                        "${zs.effectiveN}\t${zs.rawCount}\t${zs.meanU}\t${zs.meanV}\t${zs.sUU}\t${zs.sUV}\t${zs.sVV}"
+                )
+            }
+        }
+        for ((pair, cnt) in confusionCounts) {
+            lines.add("CONF\t${pair.first}\t${pair.second}\t$cnt")
+        }
+        return lines
+    }
+
+    @Synchronized
+    fun importStateLines(lines: Iterable<String>) {
+        resetAll()
+        for (line in lines) {
+            if (line.isBlank()) continue
+            val p = line.split('\t')
+            when (p[0]) {
+                "META" -> if (p.size >= 3) {
+                    totalConfirmedObservations = p[1].toIntOrNull() ?: 0
+                    calibrationSessionsCompleted = p[2].toIntOrNull() ?: 0
+                }
+                "KEY" -> if (p.size >= 17) {
+                    val posture = PostureProfile.fromStorageKey(p[1])
+                    val ch = p[2].firstOrNull() ?: continue
+                    val lt = DecayedBivariateStats(
+                        effectiveN = p[3].toDouble(), rawCount = p[4].toInt(),
+                        meanU = p[5].toDouble(), meanV = p[6].toDouble(),
+                        sUU = p[7].toDouble(), sUV = p[8].toDouble(), sVV = p[9].toDouble()
+                    )
+                    val sh = DecayedBivariateStats(
+                        effectiveN = p[10].toDouble(), rawCount = p[11].toInt(),
+                        meanU = p[12].toDouble(), meanV = p[13].toDouble(),
+                        sUU = p[14].toDouble(), sUV = p[15].toDouble(), sVV = p[16].toDouble()
+                    )
+                    keyStatesByPosture.getOrPut(posture) { HashMap() }[ch] = PerKeyNiwState(ch, lt, sh)
+                }
+                "ZONE" -> if (p.size >= 10) {
+                    val posture = PostureProfile.fromStorageKey(p[1])
+                    val zone = runCatching { ThumbZone.valueOf(p[2]) }.getOrNull() ?: continue
+                    val zs = DecayedBivariateStats(
+                        effectiveN = p[3].toDouble(), rawCount = p[4].toInt(),
+                        meanU = p[5].toDouble(), meanV = p[6].toDouble(),
+                        sUU = p[7].toDouble(), sUV = p[8].toDouble(), sVV = p[9].toDouble()
+                    )
+                    zoneStatsByPosture.getOrPut(posture) { HashMap() }[zone] = zs
+                }
+                "CONF" -> if (p.size >= 4) {
+                    val c1 = p[1].firstOrNull() ?: continue
+                    val c2 = p[2].firstOrNull() ?: continue
+                    confusionCounts[c1 to c2] = p[3].toIntOrNull() ?: 0
+                }
+            }
+        }
+        cachedPosteriors.clear()
+    }
+
+    /**
+     * Character to show for a touch. The unseen-model fallback is the geometric key; once the
+     * neighbourhood has evidence the learned sweet spots decide. A key keeps a small anchor around
+     * its own sweet spot so no key can be swallowed by its neighbours.
+     */
+    @Synchronized
+    fun resolveTapKey(x: Float, y: Float, geometry: KeyboardLayoutGeometry): Char {
+        val geometric = geometry.findGeometricNearestKey(x, y)
+        val kMap = keyStatesByPosture[geometry.posture]
+        if (kMap.isNullOrEmpty()) return geometric.char
+        val posteriors = ensurePosteriors(geometry)
+
+        var best = geometric
+        var bestScore = Double.NEGATIVE_INFINITY
+        val (gu, gv) = geometry.toNormalizedOffset(x, y, geometric)
+        val geometricScore = posteriors[geometric.char]?.logLikelihood(gu, gv) ?: defaultLogLikelihood(gu, gv)
+
+        for (k in geometry.keysWithinRadius(x, y, 2.2)) {
+            val post = posteriors[k.char] ?: continue
+            if ((k.row == 3) != (geometric.row == 3)) continue
+            val (u, v) = geometry.toNormalizedOffset(x, y, k)
+            val au = u - post.muU
+            val av = v - post.muV
+            if (au * au + av * av <= ANCHOR_RADIUS * ANCHOR_RADIUS) return k.char
+            val score = post.logLikelihood(u, v)
+            if (score > bestScore) {
+                bestScore = score
+                best = k
+            }
+        }
+        return if (bestScore - geometricScore > 0.15) best.char else geometric.char
+    }
+
+    @Synchronized
+    fun samplesFor(keyChar: Char, posture: PostureProfile): Int =
+        keyStatesByPosture[posture]?.get(keyChar.lowercaseChar())?.longTerm?.rawCount ?: 0
+
+    /** Number of letter keys with at least [minSamples] confirmed touches in this posture. */
+    @Synchronized
+    fun coveredLetterCount(posture: PostureProfile, minSamples: Int = COVERAGE_SAMPLES): Int {
+        val kMap = keyStatesByPosture[posture] ?: return 0
+        return ('a'..'z').count { (kMap[it]?.longTerm?.rawCount ?: 0) >= minSamples }
+    }
+
+    @Synchronized
+    fun coverageProgress(posture: PostureProfile): Double {
+        val kMap = keyStatesByPosture[posture] ?: return 0.0
+        val total = ('a'..'z').sumOf { min(COVERAGE_SAMPLES, kMap[it]?.longTerm?.rawCount ?: 0) }
+        return total.toDouble() / (26 * COVERAGE_SAMPLES)
+    }
+
+    @Synchronized
+    fun knownPostures(): List<PostureProfile> = keyStatesByPosture.keys.toList()
+
+    @Synchronized
+    fun confusionRateFor(keyChar: Char, posture: PostureProfile): Double {
+        val n = samplesFor(keyChar, posture)
+        if (n == 0) return 0.0
+        val misses = confusionCounts.entries.sumOf { if (it.key.first == keyChar) it.value else 0 }
+        return (misses.toDouble() / n).coerceIn(0.0, 1.0)
+    }
+
+    @Synchronized
+    fun markCalibrationSession() {
+        calibrationSessionsCompleted += 1
+        cachedPosteriors.clear()
+    }
+
+    private fun robustFactor(stats: DecayedBivariateStats, u: Double, v: Double): Double {
+        if (stats.effectiveN < 8.0) return 1.0
+        val vu = max(stats.sUU / stats.effectiveN, 0.04)
+        val vv = max(stats.sVV / stats.effectiveN, 0.04)
+        val du = u - stats.meanU
+        val dv = v - stats.meanV
+        val m2 = du * du / vu + dv * dv / vv
+        return if (m2 <= 9.0) 1.0 else max(0.2, 9.0 / m2)
+    }
+
+    /** Offset prior for a key, pooled from nearby keys of the same hand plus the hand-wide average. */
+    private fun neighbourPrior(
+        k: KeySpec,
+        geometry: KeyboardLayoutGeometry,
+        kMap: Map<Char, PerKeyNiwState>?,
+        zoneU: Double,
+        zoneV: Double
+    ): Pair<Double, Double> {
+        if (kMap == null || k.row == 3) return zoneU to zoneV
+        var su = 0.0
+        var sv = 0.0
+        var sw = 0.0
+        for (o in geometry.keys) {
+            if (o.char == k.char || o.row == 3 || o.thumbZone != k.thumbZone) continue
+            val st = kMap[o.char]?.longTerm ?: continue
+            if (st.effectiveN <= 0.0) continue
+            val du = ((o.cx - k.cx) / geometry.keyPitchW).toDouble()
+            val dv = ((o.cy - k.cy) / geometry.keyPitchH).toDouble()
+            val d2 = du * du + dv * dv
+            if (d2 > 9.0) continue
+            val w = min(st.effectiveN, 12.0) / (1.0 + d2)
+            su += w * st.meanU
+            sv += w * st.meanV
+            sw += w
+        }
+        if (sw <= 0.0) return zoneU to zoneV
+        val blend = sw / (sw + 6.0)
+        val lu = (su / sw).coerceIn(-0.4, 0.4) * 0.7
+        val lv = (sv / sw).coerceIn(-0.4, 0.4) * 0.7
+        return (blend * lu + (1 - blend) * zoneU) to (blend * lv + (1 - blend) * zoneV)
+    }
+
+    private fun ensurePosteriors(geometry: KeyboardLayoutGeometry): HashMap<Char, KeyGaussianPosterior> {
+        val posture = geometry.posture
+        cachedPosteriors[posture]?.let { cached ->
+            if (geometry.keys.all { it.char in cached }) return cached
+        }
+
+        val built = HashMap<Char, KeyGaussianPosterior>(geometry.keys.size * 4 / 3 + 4)
+        val kMap = keyStatesByPosture[posture]
+        val zMap = zoneStatsByPosture[posture]
+        val minSamples = if (calibrationSessionsCompleted > 0) calibratedTrainingMinSamples else everydayMinConfidenceSamples
+
+        for (k in geometry.keys) {
+            val zStats = zMap?.get(k.thumbZone)
+            // Hierarchical thumb-zone prior engages smoothly once the hand zone has >= 15 confirmed taps
+            val zShrink = if (zStats != null && zStats.effectiveN >= 15.0) {
+                min(0.65, zStats.effectiveN / (zStats.effectiveN + 25.0))
+            } else 0.0
+            val handU = if (zStats != null) (zStats.meanU * zShrink).coerceIn(-0.35, 0.35) else 0.0
+            val handV = if (zStats != null) (zStats.meanV * zShrink).coerceIn(-0.35, 0.35) else 0.0
+            val (zU, zV) = neighbourPrior(k, geometry, kMap, handU, handV)
+
+            val st = kMap?.get(k.char)
+            val post = if (st != null) {
+                st.computePosterior(zU, zV, minSamples)
+            } else {
+                KeyGaussianPosterior(
+                    keyChar = k.char,
+                    muU = zU,
+                    muV = zV,
+                    varU = KeyGaussianPosterior.DEFAULT_SIGMA_U * KeyGaussianPosterior.DEFAULT_SIGMA_U,
+                    covUV = 0.0,
+                    varV = KeyGaussianPosterior.DEFAULT_SIGMA_V * KeyGaussianPosterior.DEFAULT_SIGMA_V,
+                    effectiveSamples = 0.0,
+                    rawObservationCount = 0
+                )
+            }
+            built[k.char] = post
+        }
+        cachedPosteriors[posture] = built
+        return built
+    }
+
+    private fun defaultLogLikelihood(u: Double, v: Double): Double {
+        val vu = KeyGaussianPosterior.DEFAULT_SIGMA_U * KeyGaussianPosterior.DEFAULT_SIGMA_U
+        val vv = KeyGaussianPosterior.DEFAULT_SIGMA_V * KeyGaussianPosterior.DEFAULT_SIGMA_V
+        val m2 = min((u * u) / vu + (v * v) / vv, KeyGaussianPosterior.MAX_MAHALANOBIS_SQ)
+        return -0.5 * (2.0 * ln(2.0 * Math.PI) + ln(vu * vv) + m2)
+    }
+
+    companion object {
+        const val COVERAGE_SAMPLES = 6
+        const val MISSING_KEY_SCORE = -7.0
+        private const val ANCHOR_RADIUS = 0.18
+    }
+}

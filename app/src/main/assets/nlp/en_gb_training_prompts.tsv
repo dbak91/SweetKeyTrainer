@@ -1,0 +1,1149 @@
+P0001	STAGE_A	Lowercase Key Focus	a	a a a a a
+P0002	STAGE_A	Lowercase Key Focus	b	b b b b b
+P0003	STAGE_A	Lowercase Key Focus	c	c c c c c
+P0004	STAGE_A	Lowercase Key Focus	d	d d d d d
+P0005	STAGE_A	Lowercase Key Focus	e	e e e e e
+P0006	STAGE_A	Lowercase Key Focus	f	f f f f f
+P0007	STAGE_A	Lowercase Key Focus	g	g g g g g
+P0008	STAGE_A	Lowercase Key Focus	h	h h h h h
+P0009	STAGE_A	Lowercase Key Focus	i	i i i i i
+P0010	STAGE_A	Lowercase Key Focus	j	j j j j j
+P0011	STAGE_A	Lowercase Key Focus	k	k k k k k
+P0012	STAGE_A	Lowercase Key Focus	l	l l l l l
+P0013	STAGE_A	Lowercase Key Focus	m	m m m m m
+P0014	STAGE_A	Lowercase Key Focus	n	n n n n n
+P0015	STAGE_A	Lowercase Key Focus	o	o o o o o
+P0016	STAGE_A	Lowercase Key Focus	p	p p p p p
+P0017	STAGE_A	Lowercase Key Focus	q	q q q q q
+P0018	STAGE_A	Lowercase Key Focus	r	r r r r r
+P0019	STAGE_A	Lowercase Key Focus	s	s s s s s
+P0020	STAGE_A	Lowercase Key Focus	t	t t t t t
+P0021	STAGE_A	Lowercase Key Focus	u	u u u u u
+P0022	STAGE_A	Lowercase Key Focus	v	v v v v v
+P0023	STAGE_A	Lowercase Key Focus	w	w w w w w
+P0024	STAGE_A	Lowercase Key Focus	x	x x x x x
+P0025	STAGE_A	Lowercase Key Focus	y	y y y y y
+P0026	STAGE_A	Lowercase Key Focus	z	z z z z z
+P0027	STAGE_A	Uppercase & Shift Focus	a	A a A a A
+P0028	STAGE_A	Uppercase & Shift Focus	b	B b B b B
+P0029	STAGE_A	Uppercase & Shift Focus	c	C c C c C
+P0030	STAGE_A	Uppercase & Shift Focus	d	D d D d D
+P0031	STAGE_A	Uppercase & Shift Focus	e	E e E e E
+P0032	STAGE_A	Uppercase & Shift Focus	f	F f F f F
+P0033	STAGE_A	Uppercase & Shift Focus	g	G g G g G
+P0034	STAGE_A	Uppercase & Shift Focus	h	H h H h H
+P0035	STAGE_A	Uppercase & Shift Focus	i	I i I i I
+P0036	STAGE_A	Uppercase & Shift Focus	j	J j J j J
+P0037	STAGE_A	Uppercase & Shift Focus	k	K k K k K
+P0038	STAGE_A	Uppercase & Shift Focus	l	L l L l L
+P0039	STAGE_A	Uppercase & Shift Focus	m	M m M m M
+P0040	STAGE_A	Uppercase & Shift Focus	n	N n N n N
+P0041	STAGE_A	Uppercase & Shift Focus	o	O o O o O
+P0042	STAGE_A	Uppercase & Shift Focus	p	P p P p P
+P0043	STAGE_A	Uppercase & Shift Focus	q	Q q Q q Q
+P0044	STAGE_A	Uppercase & Shift Focus	r	R r R r R
+P0045	STAGE_A	Uppercase & Shift Focus	s	S s S s S
+P0046	STAGE_A	Uppercase & Shift Focus	t	T t T t T
+P0047	STAGE_A	Uppercase & Shift Focus	u	U u U u U
+P0048	STAGE_A	Uppercase & Shift Focus	v	V v V v V
+P0049	STAGE_A	Uppercase & Shift Focus	w	W w W w W
+P0050	STAGE_A	Uppercase & Shift Focus	x	X x X x X
+P0051	STAGE_A	Uppercase & Shift Focus	y	Y y Y y Y
+P0052	STAGE_A	Uppercase & Shift Focus	z	Z z Z z Z
+P0053	STAGE_A	Cross-Row Reach	qwe	q w e w q
+P0054	STAGE_A	Cross-Row Reach	wer	w e r e w
+P0055	STAGE_A	Cross-Row Reach	ert	e r t r e
+P0056	STAGE_A	Cross-Row Reach	rty	r t y t r
+P0057	STAGE_A	Cross-Row Reach	tyu	t y u y t
+P0058	STAGE_A	Cross-Row Reach	yui	y u i u y
+P0059	STAGE_A	Cross-Row Reach	uio	u i o i u
+P0060	STAGE_A	Cross-Row Reach	iop	i o p o i
+P0061	STAGE_A	Cross-Row Reach	asd	a s d s a
+P0062	STAGE_A	Cross-Row Reach	sdf	s d f d s
+P0063	STAGE_A	Cross-Row Reach	dfg	d f g f d
+P0064	STAGE_A	Cross-Row Reach	fgh	f g h g f
+P0065	STAGE_A	Cross-Row Reach	ghj	g h j h g
+P0066	STAGE_A	Cross-Row Reach	hjk	h j k j h
+P0067	STAGE_A	Cross-Row Reach	jkl	j k l k j
+P0068	STAGE_A	Cross-Row Reach	zxc	z x c x z
+P0069	STAGE_A	Cross-Row Reach	xcv	x c v c x
+P0070	STAGE_A	Cross-Row Reach	cvb	c v b v c
+P0071	STAGE_A	Cross-Row Reach	vbn	v b n b v
+P0072	STAGE_A	Cross-Row Reach	bnm	b n m n b
+P0073	STAGE_A	Cross-Row Reach	qaz	q a z a q
+P0074	STAGE_A	Cross-Row Reach	wsx	w s x s w
+P0075	STAGE_A	Cross-Row Reach	edc	e d c d e
+P0076	STAGE_A	Cross-Row Reach	rfv	r f v f r
+P0077	STAGE_A	Cross-Row Reach	tgb	t g b g t
+P0078	STAGE_A	Cross-Row Reach	yhn	y h n h y
+P0079	STAGE_A	Cross-Row Reach	ujm	u j m j u
+P0080	STAGE_A	Cross-Row Reach	ploki	p l o k i
+P0081	STAGE_A	Cross-Row Reach	qpalzm	q p a l z m
+P0082	STAGE_A	Cross-Row Reach	woskx	w o s k x n
+P0083	STAGE_A	Cross-Row Reach	eidjcb	e i d j c b
+P0084	STAGE_A	Cross-Row Reach	rufhvg	r u f h v g
+P0085	STAGE_A	Cross-Row Reach	aeiou	a e i o u
+P0086	STAGE_A	Cross-Row Reach	uoiea	u o i e a
+P0087	STAGE_A	Cross-Row Reach	tnshr	t n s h r
+P0088	STAGE_A	Cross-Row Reach	dlcmw	d l c m w
+P0089	STAGE_A	Cross-Row Reach	fgypb	f g y p b
+P0090	STAGE_A	Cross-Row Reach	vkjxqz	v k j x q z
+P0091	STAGE_A	Cross-Row Reach	qzpmal	q z p m a l
+P0092	STAGE_A	Cross-Row Reach	tyghbn	t y g h b n
+P0093	STAGE_A	Cross-Row Reach	erdfcv	e r d f c v
+P0094	STAGE_A	Cross-Row Reach	uijkmn	u i j k m n
+P0095	STAGE_A	Cross-Row Reach	opklij	o p k l i j
+P0096	STAGE_A	Cross-Row Reach	wesdxc	w e s d x c
+P0097	STAGE_A	Cross-Row Reach	qwert	Q W E R T
+P0098	STAGE_A	Cross-Row Reach	yuiop	Y U I O P
+P0099	STAGE_A	Cross-Row Reach	asdfg	A S D F G
+P0100	STAGE_A	Cross-Row Reach	hjkl	H J K L
+P0101	STAGE_A	Cross-Row Reach	zxcvb	Z X C V B
+P0102	STAGE_A	Cross-Row Reach	nmqpz	N M Q P Z
+P0103	STAGE_A	Cross-Row Reach	azsxdc	A Z S X D C
+P0104	STAGE_A	Cross-Row Reach	plokij	P L O K I J
+P0105	STAGE_B	N-Graph Repeat	the	the the the
+P0106	STAGE_B	N-Graph Repeat	ing	ing ing ing
+P0107	STAGE_B	N-Graph Repeat	tion	tion tion tion
+P0108	STAGE_B	N-Graph Repeat	sion	sion sion sion
+P0109	STAGE_B	N-Graph Repeat	ough	ough ough ough
+P0110	STAGE_B	N-Graph Repeat	ph	ph ph ph
+P0111	STAGE_B	N-Graph Repeat	qu	qu qu qu
+P0112	STAGE_B	N-Graph Repeat	str	str str str
+P0113	STAGE_B	N-Graph Repeat	thr	thr thr thr
+P0114	STAGE_B	N-Graph Repeat	sch	sch sch sch
+P0115	STAGE_B	N-Graph Repeat	eigh	eigh eigh eigh
+P0116	STAGE_B	N-Graph Repeat	ght	ght ght ght
+P0117	STAGE_B	N-Graph Repeat	dge	dge dge dge
+P0118	STAGE_B	N-Graph Repeat	tch	tch tch tch
+P0119	STAGE_B	N-Graph Repeat	wr	wr wr wr
+P0120	STAGE_B	N-Graph Repeat	kn	kn kn kn
+P0121	STAGE_B	N-Graph Repeat	wh	wh wh wh
+P0122	STAGE_B	N-Graph Repeat	sh	sh sh sh
+P0123	STAGE_B	N-Graph Repeat	ch	ch ch ch
+P0124	STAGE_B	N-Graph Repeat	th	th th th
+P0125	STAGE_B	N-Graph Repeat	ck	ck ck ck
+P0126	STAGE_B	N-Graph Repeat	ng	ng ng ng
+P0127	STAGE_B	N-Graph Repeat	nk	nk nk nk
+P0128	STAGE_B	N-Graph Repeat	mp	mp mp mp
+P0129	STAGE_B	N-Graph Repeat	nd	nd nd nd
+P0130	STAGE_B	N-Graph Repeat	nt	nt nt nt
+P0131	STAGE_B	N-Graph Repeat	st	st st st
+P0132	STAGE_B	N-Graph Repeat	sp	sp sp sp
+P0133	STAGE_B	N-Graph Repeat	sk	sk sk sk
+P0134	STAGE_B	N-Graph Repeat	sm	sm sm sm
+P0135	STAGE_B	N-Graph Repeat	sn	sn sn sn
+P0136	STAGE_B	N-Graph Repeat	sw	sw sw sw
+P0137	STAGE_B	N-Graph Repeat	tw	tw tw tw
+P0138	STAGE_B	N-Graph Repeat	dw	dw dw dw
+P0139	STAGE_B	N-Graph Repeat	fl	fl fl fl
+P0140	STAGE_B	N-Graph Repeat	gl	gl gl gl
+P0141	STAGE_B	N-Graph Repeat	pl	pl pl pl
+P0142	STAGE_B	N-Graph Repeat	bl	bl bl bl
+P0143	STAGE_B	N-Graph Repeat	cl	cl cl cl
+P0144	STAGE_B	N-Graph Repeat	sl	sl sl sl
+P0145	STAGE_B	N-Graph Repeat	br	br br br
+P0146	STAGE_B	N-Graph Repeat	cr	cr cr cr
+P0147	STAGE_B	N-Graph Repeat	dr	dr dr dr
+P0148	STAGE_B	N-Graph Repeat	fr	fr fr fr
+P0149	STAGE_B	N-Graph Repeat	gr	gr gr gr
+P0150	STAGE_B	N-Graph Repeat	pr	pr pr pr
+P0151	STAGE_B	N-Graph Repeat	tr	tr tr tr
+P0152	STAGE_B	N-Graph Repeat	scr	scr scr scr
+P0153	STAGE_B	N-Graph Repeat	spr	spr spr spr
+P0154	STAGE_B	N-Graph Repeat	spl	spl spl spl
+P0155	STAGE_B	N-Graph Repeat	squ	squ squ squ
+P0156	STAGE_B	N-Graph Repeat	shr	shr shr shr
+P0157	STAGE_B	N-Graph Repeat	ment	ment ment ment
+P0158	STAGE_B	N-Graph Repeat	ness	ness ness ness
+P0159	STAGE_B	N-Graph Repeat	able	able able able
+P0160	STAGE_B	N-Graph Repeat	ible	ible ible ible
+P0161	STAGE_B	N-Graph Repeat	ious	ious ious ious
+P0162	STAGE_B	N-Graph Repeat	eous	eous eous eous
+P0163	STAGE_B	N-Graph Repeat	cial	cial cial cial
+P0164	STAGE_B	N-Graph Repeat	tial	tial tial tial
+P0165	STAGE_B	N-Graph Repeat	ance	ance ance ance
+P0166	STAGE_B	N-Graph Repeat	ence	ence ence ence
+P0167	STAGE_B	N-Graph Repeat	ship	ship ship ship
+P0168	STAGE_B	N-Graph Repeat	hood	hood hood hood
+P0169	STAGE_B	N-Graph Repeat	ward	ward ward ward
+P0170	STAGE_B	N-Graph Repeat	wards	wards wards wards
+P0171	STAGE_B	N-Graph Repeat	less	less less less
+P0172	STAGE_B	N-Graph Repeat	ful	ful ful ful
+P0173	STAGE_B	N-Graph Repeat	ling	ling ling ling
+P0174	STAGE_B	N-Graph Repeat	ting	ting ting ting
+P0175	STAGE_B	N-Graph Repeat	ring	ring ring ring
+P0176	STAGE_B	N-Graph Repeat	sing	sing sing sing
+P0177	STAGE_B	N-Graph Repeat	king	king king king
+P0178	STAGE_B	N-Graph Repeat	wing	wing wing wing
+P0179	STAGE_B	N-Graph Repeat	ould	ould ould ould
+P0180	STAGE_B	N-Graph Repeat	ight	ight ight ight
+P0181	STAGE_B	N-Graph Repeat	aught	aught aught aught
+P0182	STAGE_B	N-Graph Repeat	ought	ought ought ought
+P0183	STAGE_B	N-Graph Repeat	our	our our our
+P0184	STAGE_B	N-Graph Repeat	ise	ise ise ise
+P0185	STAGE_B	N-Graph Repeat	ised	ised ised ised
+P0186	STAGE_B	N-Graph Repeat	ising	ising ising ising
+P0187	STAGE_B	N-Graph Repeat	re	re re re
+P0188	STAGE_B	N-Graph Repeat	tre	tre tre tre
+P0189	STAGE_B	N-Graph Repeat	bre	bre bre bre
+P0190	STAGE_B	N-Graph Repeat	ogue	ogue ogue ogue
+P0191	STAGE_B	N-Graph Repeat	eque	eque eque eque
+P0192	STAGE_B	N-Graph Repeat	lling	lling lling lling
+P0193	STAGE_B	N-Graph Repeat	lled	lled lled lled
+P0194	STAGE_B	N-Graph Repeat	mme	mme mme mme
+P0195	STAGE_B	Cluster Word Chain	the	the then there their theme
+P0196	STAGE_B	Cluster Word Chain	ing	ring sing bring thing spring
+P0197	STAGE_B	Cluster Word Chain	tion	nation station motion action section
+P0198	STAGE_B	Cluster Word Chain	ough	though through thought rough cough
+P0199	STAGE_B	Cluster Word Chain	ph	phone photo phrase graph sphere
+P0200	STAGE_B	Cluster Word Chain	qu	queue quiet quite quick quote
+P0201	STAGE_B	Cluster Word Chain	str	street strong stream strict stride
+P0202	STAGE_B	Cluster Word Chain	thr	three throw thread thrill throne
+P0203	STAGE_B	Cluster Word Chain	sch	school schedule scheme scholar
+P0204	STAGE_B	Cluster Word Chain	eigh	eight weight neighbour sleigh weigh
+P0205	STAGE_B	Cluster Word Chain	ght	night light bright slight flight
+P0206	STAGE_B	Cluster Word Chain	dge	bridge edge judge badge ridge
+P0207	STAGE_B	Cluster Word Chain	tch	watch catch match switch kitchen
+P0208	STAGE_B	Cluster Word Chain	our	colour favour honour humour labour
+P0209	STAGE_B	Cluster Word Chain	ise	organise realise recognise analyse
+P0210	STAGE_B	Cluster Word Chain	tre	centre theatre metre litre spectre
+P0211	STAGE_B	Cluster Word Chain	lling	travelling cancelling modelling signalling
+P0212	STAGE_B	Cluster Word Chain	ogue	catalogue dialogue analogue prologue
+P0213	STAGE_B	Cluster Word Chain	wh	whilst where which whether whistle
+P0214	STAGE_B	Cluster Word Chain	shr	shrub shrink shroud shrewd shrine
+P0215	STAGE_B	Cluster Word Chain	spl	splash split splendid splice
+P0216	STAGE_B	Cluster Word Chain	squ	square squash squeeze squad
+P0217	STAGE_B	Cluster Word Chain	scr	screen script scroll scratch scrub
+P0218	STAGE_B	Cluster Word Chain	spr	spring spread sprint sprout
+P0219	STAGE_B	Cluster Word Chain	ment	moment movement payment judgement
+P0220	STAGE_B	Cluster Word Chain	ness	kindness darkness fitness witness
+P0221	STAGE_B	Cluster Word Chain	ious	curious serious previous obvious
+P0222	STAGE_B	Cluster Word Chain	able	capable reliable portable notable
+P0223	STAGE_B	Cluster Word Chain	ence	defence offence licence science
+P0224	STAGE_B	Cluster Word Chain	wards	towards afterwards forwards backwards
+P0225	STAGE_B	Cluster Word Chain	kn	knock knife knee know knackered
+P0226	STAGE_B	Cluster Word Chain	wr	write wrong wrist wrap wrench
+P0227	STAGE_B	Cluster Word Chain	ck	check clock track quick brick
+P0228	STAGE_B	Cluster Word Chain	nk	think thank drink blank link
+P0229	STAGE_B	Cluster Word Chain	mp	stamp clamp jump prompt simple
+P0230	STAGE_B	Cluster Word Chain	nd	stand grand friend sound round
+P0231	STAGE_B	Cluster Word Chain	nt	plant print point count front
+P0232	STAGE_B	Cluster Word Chain	st	first trust coast roast toast
+P0233	STAGE_B	Cluster Word Chain	sp	crisp speak space speed spark
+P0234	STAGE_B	Cluster Word Chain	sk	brisk desk task flask skill
+P0235	STAGE_B	Cluster Word Chain	sm	small smart smile smoke smooth
+P0236	STAGE_B	Cluster Word Chain	sn	snack snow snap sneak snug
+P0237	STAGE_B	Cluster Word Chain	sw	swift sweet swing switch swear
+P0238	STAGE_B	Cluster Word Chain	tw	twelve twenty twist twice twin
+P0239	STAGE_B	Cluster Word Chain	fl	flame fleet floor flight flavour
+P0240	STAGE_B	Cluster Word Chain	gl	glass globe gleam glide glow
+P0241	STAGE_B	Cluster Word Chain	pl	place plain plate plough plenty
+P0242	STAGE_B	Cluster Word Chain	bl	black blend block bloom bright
+P0243	STAGE_B	Cluster Word Chain	cl	clean clear clock cloud clever
+P0244	STAGE_B	Cluster Word Chain	sl	sleep slide slice slow slight
+P0245	STAGE_B	Cluster Word Chain	br	bread bring brave brisk brilliant
+P0246	STAGE_B	Cluster Word Chain	cr	cream crisp crowd craft crumpet
+P0247	STAGE_B	Cluster Word Chain	dr	dream drive drink draught drop
+P0248	STAGE_B	Cluster Word Chain	fr	fresh frame front friend fried
+P0249	STAGE_B	Cluster Word Chain	gr	green great group grand gravy
+P0250	STAGE_B	Cluster Word Chain	pr	price prime proud proper programme
+P0251	STAGE_B	Cluster Word Chain	tr	train tram track trifle travel
+P0252	STAGE_B	Cluster Word Chain	ship	friendship partnership flagship
+P0253	STAGE_B	Cluster Word Chain	hood	neighbourhood childhood likelihood
+P0254	STAGE_B	Cluster Word Chain	ould	would could should shoulder mould
+P0255	STAGE_B	Cluster Word Chain	ight	right might sight tight tonight
+P0256	STAGE_B	Cluster Word Chain	ought	bought brought fought sought
+P0257	STAGE_B	Cluster Word Chain	aught	caught taught daughter draught
+P0258	STAGE_B	Cluster Word Chain	cial	special social crucial official
+P0259	STAGE_B	Cluster Word Chain	tial	initial partial essential spatial
+P0260	STAGE_B	Cluster Word Chain	ance	chance balance distance instance
+P0261	STAGE_B	Cluster Word Chain	eque	cheque boutique antique technique
+P0262	STAGE_B	Cluster Word Chain	mme	programme gramme dilemma comma
+P0263	STAGE_B	Cluster Word Chain	lled	travelled cancelled labelled modelled
+P0264	STAGE_B	Cluster Word Chain	ised	organised realised customised optimised
+P0265	STAGE_B	Cluster Word Chain	ising	organising realising optimising customising
+P0266	STAGE_B	Cluster Word Chain	bre	fibre calibre sombre timbre
+P0267	STAGE_B	Cluster Word Chain	less	wireless seamless spotless Effortless
+P0268	STAGE_B	Cluster Word Chain	ful	colourful skilful helpful careful
+P0269	STAGE_B	Cluster Word Chain	ting	writing testing setting printing
+P0270	STAGE_B	Cluster Word Chain	ling	feeling calling spelling cycling
+P0271	STAGE_C	Common Vocabulary Triad	tim	time year people
+P0272	STAGE_C	Common Vocabulary Triad	way	way day man
+P0273	STAGE_C	Common Vocabulary Triad	thi	thing woman life
+P0274	STAGE_C	Common Vocabulary Triad	chi	child world school
+P0275	STAGE_C	Common Vocabulary Triad	sta	state family student
+P0276	STAGE_C	Common Vocabulary Triad	gro	group country problem
+P0277	STAGE_C	Common Vocabulary Triad	han	hand part place
+P0278	STAGE_C	Common Vocabulary Triad	cas	case week company
+P0279	STAGE_C	Common Vocabulary Triad	sys	system programme question
+P0280	STAGE_C	Common Vocabulary Triad	wor	work government number
+P0281	STAGE_C	Common Vocabulary Triad	nig	night point home
+P0282	STAGE_C	Common Vocabulary Triad	wat	water room mother
+P0283	STAGE_C	Common Vocabulary Triad	are	area money story
+P0284	STAGE_C	Common Vocabulary Triad	fac	fact month lot
+P0285	STAGE_C	Common Vocabulary Triad	rig	right study book
+P0286	STAGE_C	Common Vocabulary Triad	eye	eye job word
+P0287	STAGE_C	Common Vocabulary Triad	bus	business issue side
+P0288	STAGE_C	Common Vocabulary Triad	kin	kind head house
+P0289	STAGE_C	Common Vocabulary Triad	ser	service friend father
+P0290	STAGE_C	Common Vocabulary Triad	pow	power hour game
+P0291	STAGE_C	Common Vocabulary Triad	lin	line end member
+P0292	STAGE_C	Common Vocabulary Triad	law	law car city
+P0293	STAGE_C	Common Vocabulary Triad	com	community name president
+P0294	STAGE_C	Common Vocabulary Triad	tea	team minute idea
+P0295	STAGE_C	Common Vocabulary Triad	kid	kid body information
+P0296	STAGE_C	Common Vocabulary Triad	bac	back parent face
+P0297	STAGE_C	Common Vocabulary Triad	oth	others level office
+P0298	STAGE_C	Common Vocabulary Triad	doo	door health person
+P0299	STAGE_C	Common Vocabulary Triad	art	art war history
+P0300	STAGE_C	Common Vocabulary Triad	par	party result change
+P0301	STAGE_C	Common Vocabulary Triad	mor	morning reason research
+P0302	STAGE_C	Common Vocabulary Triad	gir	girl guy moment
+P0303	STAGE_C	Common Vocabulary Triad	air	air teacher force
+P0304	STAGE_C	Common Vocabulary Triad	edu	education different important
+P0305	STAGE_C	Common Vocabulary Triad	ava	available popular possible
+P0306	STAGE_C	Common Vocabulary Triad	nec	necessary particular difficult
+P0307	STAGE_C	Common Vocabulary Triad	rem	remember understand continue
+P0308	STAGE_C	Common Vocabulary Triad	con	consider appear actually
+P0309	STAGE_C	Common Vocabulary Triad	pro	probably certainly especially
+P0310	STAGE_C	Common Vocabulary Triad	imm	immediately experience development
+P0311	STAGE_C	Common Vocabulary Triad	env	environment performance opportunity
+P0312	STAGE_C	Common Vocabulary Triad	tec	technology application architecture
+P0313	STAGE_C	Common Vocabulary Triad	ind	individual calibration dictionary
+P0314	STAGE_C	Common Vocabulary Triad	sug	suggestion confident accurate
+P0315	STAGE_C	Common Vocabulary Triad	com	comfortable responsive intelligent
+P0316	STAGE_C	Common Vocabulary Triad	con	continuous vocabulary everything
+P0317	STAGE_C	Common Vocabulary Triad	som	something anything nothing
+P0318	STAGE_C	Common Vocabulary Triad	eve	everyone someone weekend
+P0319	STAGE_C	Common Vocabulary Triad	aft	afternoon tomorrow yesterday
+P0320	STAGE_C	Common Vocabulary Triad	tog	together already always
+P0321	STAGE_C	Common Vocabulary Triad	usu	usually sometimes often
+P0322	STAGE_C	Common Vocabulary Triad	per	perhaps however therefore
+P0323	STAGE_C	Common Vocabulary Triad	alt	although because without
+P0324	STAGE_C	Common Vocabulary Triad	bet	between against weather
+P0325	STAGE_C	Common Vocabulary Triad	kit	kitchen garden window
+P0326	STAGE_C	Common Vocabulary Triad	sta	station holiday journey
+P0327	STAGE_C	Common Vocabulary Triad	tra	traffic hospital library
+P0328	STAGE_C	Common Vocabulary Triad	mus	museum market village
+P0329	STAGE_C	Common Vocabulary Triad	bri	bridge river mountain
+P0330	STAGE_C	Common Vocabulary Triad	bre	breakfast dinner supper
+P0331	STAGE_C	Common Vocabulary Triad	cof	coffee kettle bottle
+P0332	STAGE_C	Common Vocabulary Triad	pac	packet basket message
+P0333	STAGE_C	Common Vocabulary Triad	mee	meeting project feature
+P0334	STAGE_C	Common Vocabulary Triad	rel	release version network
+P0335	STAGE_C	Common Vocabulary Triad	bat	battery picture camera
+P0336	STAGE_C	Common Vocabulary Triad	scr	screen button folder
+P0337	STAGE_C	Common Vocabulary Triad	mem	memory storage setting
+P0338	STAGE_C	Common Vocabulary Triad	acc	account address payment
+P0339	STAGE_C	Common Vocabulary Triad	rec	receipt invoice customer
+P0340	STAGE_C	Common Vocabulary Triad	sup	support quality language
+P0341	STAGE_C	Common Vocabulary Triad	sen	sentence spelling grammar
+P0342	STAGE_C	Common Vocabulary Triad	con	context pattern profile
+P0343	STAGE_C	Common Vocabulary Triad	pri	privacy
+P0344	STAGE_C	Single Word Precision	tim	time
+P0345	STAGE_C	Single Word Precision	yea	year
+P0346	STAGE_C	Single Word Precision	peo	people
+P0347	STAGE_C	Single Word Precision	way	way
+P0348	STAGE_C	Single Word Precision	day	day
+P0349	STAGE_C	Single Word Precision	man	man
+P0350	STAGE_C	Single Word Precision	thi	thing
+P0351	STAGE_C	Single Word Precision	wom	woman
+P0352	STAGE_C	Single Word Precision	lif	life
+P0353	STAGE_C	Single Word Precision	chi	child
+P0354	STAGE_C	Single Word Precision	wor	world
+P0355	STAGE_C	Single Word Precision	sch	school
+P0356	STAGE_C	Single Word Precision	sta	state
+P0357	STAGE_C	Single Word Precision	fam	family
+P0358	STAGE_C	Single Word Precision	stu	student
+P0359	STAGE_C	Single Word Precision	gro	group
+P0360	STAGE_C	Single Word Precision	cou	country
+P0361	STAGE_C	Single Word Precision	pro	problem
+P0362	STAGE_C	Single Word Precision	han	hand
+P0363	STAGE_C	Single Word Precision	par	part
+P0364	STAGE_C	Single Word Precision	pla	place
+P0365	STAGE_C	Single Word Precision	cas	case
+P0366	STAGE_C	Single Word Precision	wee	week
+P0367	STAGE_C	Single Word Precision	com	company
+P0368	STAGE_C	Single Word Precision	sys	system
+P0369	STAGE_C	Single Word Precision	pro	programme
+P0370	STAGE_C	Single Word Precision	que	question
+P0371	STAGE_C	Single Word Precision	wor	work
+P0372	STAGE_C	Single Word Precision	gov	government
+P0373	STAGE_C	Single Word Precision	num	number
+P0374	STAGE_C	Single Word Precision	nig	night
+P0375	STAGE_C	Single Word Precision	poi	point
+P0376	STAGE_C	Single Word Precision	hom	home
+P0377	STAGE_C	Single Word Precision	wat	water
+P0378	STAGE_C	Single Word Precision	roo	room
+P0379	STAGE_C	Single Word Precision	mot	mother
+P0380	STAGE_C	Single Word Precision	are	area
+P0381	STAGE_C	Single Word Precision	mon	money
+P0382	STAGE_C	Single Word Precision	sto	story
+P0383	STAGE_C	Single Word Precision	fac	fact
+P0384	STAGE_C	Single Word Precision	mon	month
+P0385	STAGE_C	Single Word Precision	lot	lot
+P0386	STAGE_C	Single Word Precision	rig	right
+P0387	STAGE_C	Single Word Precision	stu	study
+P0388	STAGE_C	Single Word Precision	boo	book
+P0389	STAGE_C	Single Word Precision	eye	eye
+P0390	STAGE_C	Single Word Precision	job	job
+P0391	STAGE_C	Single Word Precision	wor	word
+P0392	STAGE_C	Single Word Precision	bus	business
+P0393	STAGE_C	Single Word Precision	iss	issue
+P0394	STAGE_C	Single Word Precision	sid	side
+P0395	STAGE_C	Single Word Precision	kin	kind
+P0396	STAGE_C	Single Word Precision	hea	head
+P0397	STAGE_C	Single Word Precision	hou	house
+P0398	STAGE_C	Single Word Precision	ser	service
+P0399	STAGE_C	Single Word Precision	fri	friend
+P0400	STAGE_C	Single Word Precision	fat	father
+P0401	STAGE_C	Single Word Precision	pow	power
+P0402	STAGE_C	Single Word Precision	hou	hour
+P0403	STAGE_C	Single Word Precision	gam	game
+P0404	STAGE_C	Single Word Precision	lin	line
+P0405	STAGE_C	Single Word Precision	end	end
+P0406	STAGE_C	Single Word Precision	mem	member
+P0407	STAGE_C	Single Word Precision	law	law
+P0408	STAGE_C	Single Word Precision	car	car
+P0409	STAGE_C	Single Word Precision	cit	city
+P0410	STAGE_C	Single Word Precision	com	community
+P0411	STAGE_C	Single Word Precision	nam	name
+P0412	STAGE_C	Single Word Precision	pre	president
+P0413	STAGE_C	Single Word Precision	tea	team
+P0414	STAGE_C	Single Word Precision	min	minute
+P0415	STAGE_C	Single Word Precision	ide	idea
+P0416	STAGE_C	Single Word Precision	kid	kid
+P0417	STAGE_C	Single Word Precision	bod	body
+P0418	STAGE_C	Single Word Precision	inf	information
+P0419	STAGE_C	Single Word Precision	bac	back
+P0420	STAGE_C	Single Word Precision	par	parent
+P0421	STAGE_C	Single Word Precision	fac	face
+P0422	STAGE_C	Single Word Precision	oth	others
+P0423	STAGE_C	Single Word Precision	lev	level
+P0424	STAGE_C	Single Word Precision	off	office
+P0425	STAGE_C	Single Word Precision	doo	door
+P0426	STAGE_C	Single Word Precision	hea	health
+P0427	STAGE_C	Single Word Precision	per	person
+P0428	STAGE_C	Single Word Precision	art	art
+P0429	STAGE_C	Single Word Precision	war	war
+P0430	STAGE_C	Single Word Precision	his	history
+P0431	STAGE_C	Single Word Precision	par	party
+P0432	STAGE_C	Single Word Precision	res	result
+P0433	STAGE_C	Single Word Precision	cha	change
+P0434	STAGE_C	Single Word Precision	mor	morning
+P0435	STAGE_C	Single Word Precision	rea	reason
+P0436	STAGE_C	Single Word Precision	res	research
+P0437	STAGE_C	Single Word Precision	gir	girl
+P0438	STAGE_C	Single Word Precision	guy	guy
+P0439	STAGE_C	Single Word Precision	mom	moment
+P0440	STAGE_C	Single Word Precision	air	air
+P0441	STAGE_C	Single Word Precision	tea	teacher
+P0442	STAGE_C	Single Word Precision	for	force
+P0443	STAGE_C	Single Word Precision	edu	education
+P0444	STAGE_C	Single Word Precision	dif	different
+P0445	STAGE_C	Single Word Precision	imp	important
+P0446	STAGE_C	Single Word Precision	ava	available
+P0447	STAGE_C	Single Word Precision	pop	popular
+P0448	STAGE_C	Single Word Precision	pos	possible
+P0449	STAGE_C	Single Word Precision	nec	necessary
+P0450	STAGE_C	Single Word Precision	par	particular
+P0451	STAGE_C	Single Word Precision	dif	difficult
+P0452	STAGE_C	Single Word Precision	rem	remember
+P0453	STAGE_C	Single Word Precision	und	understand
+P0454	STAGE_C	Single Word Precision	con	continue
+P0455	STAGE_C	Single Word Precision	con	consider
+P0456	STAGE_C	Single Word Precision	app	appear
+P0457	STAGE_C	Single Word Precision	act	actually
+P0458	STAGE_C	Single Word Precision	pro	probably
+P0459	STAGE_C	Single Word Precision	cer	certainly
+P0460	STAGE_C	Single Word Precision	esp	especially
+P0461	STAGE_C	Single Word Precision	imm	immediately
+P0462	STAGE_C	Single Word Precision	exp	experience
+P0463	STAGE_C	Single Word Precision	dev	development
+P0464	STAGE_C	Single Word Precision	env	environment
+P0465	STAGE_C	Single Word Precision	per	performance
+P0466	STAGE_C	Single Word Precision	opp	opportunity
+P0467	STAGE_C	Single Word Precision	tec	technology
+P0468	STAGE_C	Single Word Precision	app	application
+P0469	STAGE_C	Single Word Precision	arc	architecture
+P0470	STAGE_C	Single Word Precision	ind	individual
+P0471	STAGE_C	Single Word Precision	cal	calibration
+P0472	STAGE_C	Single Word Precision	dic	dictionary
+P0473	STAGE_C	Single Word Precision	sug	suggestion
+P0474	STAGE_C	Single Word Precision	con	confident
+P0475	STAGE_C	Single Word Precision	acc	accurate
+P0476	STAGE_C	Single Word Precision	com	comfortable
+P0477	STAGE_C	Single Word Precision	res	responsive
+P0478	STAGE_C	Single Word Precision	int	intelligent
+P0479	STAGE_C	Single Word Precision	con	continuous
+P0480	STAGE_C	Single Word Precision	voc	vocabulary
+P0481	STAGE_C	Single Word Precision	eve	everything
+P0482	STAGE_C	Single Word Precision	som	something
+P0483	STAGE_C	Single Word Precision	any	anything
+P0484	STAGE_C	Single Word Precision	not	nothing
+P0485	STAGE_C	Single Word Precision	eve	everyone
+P0486	STAGE_C	Single Word Precision	som	someone
+P0487	STAGE_C	Single Word Precision	wee	weekend
+P0488	STAGE_C	Single Word Precision	aft	afternoon
+P0489	STAGE_C	Single Word Precision	tom	tomorrow
+P0490	STAGE_C	Single Word Precision	yes	yesterday
+P0491	STAGE_C	Single Word Precision	tog	together
+P0492	STAGE_C	Single Word Precision	alr	already
+P0493	STAGE_C	Single Word Precision	alw	always
+P0494	STAGE_C	Single Word Precision	usu	usually
+P0495	STAGE_C	Single Word Precision	som	sometimes
+P0496	STAGE_C	Single Word Precision	oft	often
+P0497	STAGE_C	Single Word Precision	per	perhaps
+P0498	STAGE_C	Single Word Precision	how	however
+P0499	STAGE_C	Single Word Precision	the	therefore
+P0500	STAGE_C	Single Word Precision	alt	although
+P0501	STAGE_C	Single Word Precision	bec	because
+P0502	STAGE_C	Single Word Precision	wit	without
+P0503	STAGE_C	Single Word Precision	bet	between
+P0504	STAGE_C	Single Word Precision	aga	against
+P0505	STAGE_C	Single Word Precision	wea	weather
+P0506	STAGE_C	Single Word Precision	kit	kitchen
+P0507	STAGE_C	Single Word Precision	gar	garden
+P0508	STAGE_C	Single Word Precision	win	window
+P0509	STAGE_C	Single Word Precision	sta	station
+P0510	STAGE_C	Single Word Precision	hol	holiday
+P0511	STAGE_C	Single Word Precision	jou	journey
+P0512	STAGE_C	Single Word Precision	tra	traffic
+P0513	STAGE_C	Single Word Precision	hos	hospital
+P0514	STAGE_C	Single Word Precision	lib	library
+P0515	STAGE_C	Single Word Precision	mus	museum
+P0516	STAGE_C	Single Word Precision	mar	market
+P0517	STAGE_C	Single Word Precision	vil	village
+P0518	STAGE_C	Single Word Precision	bri	bridge
+P0519	STAGE_C	Single Word Precision	riv	river
+P0520	STAGE_C	Single Word Precision	mou	mountain
+P0521	STAGE_C	Single Word Precision	bre	breakfast
+P0522	STAGE_C	Single Word Precision	din	dinner
+P0523	STAGE_C	Single Word Precision	sup	supper
+P0524	STAGE_C	Single Word Precision	cof	coffee
+P0525	STAGE_C	Single Word Precision	ket	kettle
+P0526	STAGE_C	Single Word Precision	bot	bottle
+P0527	STAGE_C	Single Word Precision	pac	packet
+P0528	STAGE_C	Single Word Precision	bas	basket
+P0529	STAGE_C	Single Word Precision	mes	message
+P0530	STAGE_C	Single Word Precision	mee	meeting
+P0531	STAGE_C	Single Word Precision	pro	project
+P0532	STAGE_C	Single Word Precision	fea	feature
+P0533	STAGE_C	Single Word Precision	rel	release
+P0534	STAGE_C	Single Word Precision	ver	version
+P0535	STAGE_C	Single Word Precision	net	network
+P0536	STAGE_C	Single Word Precision	bat	battery
+P0537	STAGE_C	Single Word Precision	pic	picture
+P0538	STAGE_C	Single Word Precision	cam	camera
+P0539	STAGE_D	Adjacent-Key Minimal Pair	er/re	there three there three
+P0540	STAGE_D	Contrastive Context Pair	er/re	not three but there
+P0541	STAGE_D	Adjacent-Key Minimal Pair	ir/yre	their they're their they're
+P0542	STAGE_D	Contrastive Context Pair	ir/yre	not they're but their
+P0543	STAGE_D	Adjacent-Key Minimal Pair	or/ro	form from form from
+P0544	STAGE_D	Contrastive Context Pair	or/ro	not from but form
+P0545	STAGE_D	Adjacent-Key Minimal Pair	et/te	quiet quite quiet quite
+P0546	STAGE_D	Contrastive Context Pair	et/te	not quite but quiet
+P0547	STAGE_D	Adjacent-Key Minimal Pair	c/sh	public publish public publish
+P0548	STAGE_D	Contrastive Context Pair	c/sh	not publish but public
+P0549	STAGE_D	Adjacent-Key Minimal Pair	ou/rou	though through though through
+P0550	STAGE_D	Contrastive Context Pair	ou/rou	not through but though
+P0551	STAGE_D	Adjacent-Key Minimal Pair	nd/d	friend fried friend fried
+P0552	STAGE_D	Contrastive Context Pair	nd/d	not fried but friend
+P0553	STAGE_D	Adjacent-Key Minimal Pair	ai/ha	wait what wait what
+P0554	STAGE_D	Contrastive Context Pair	ai/ha	not what but wait
+P0555	STAGE_D	Adjacent-Key Minimal Pair	k/m	kind mind kind mind
+P0556	STAGE_D	Contrastive Context Pair	k/m	not mind but kind
+P0557	STAGE_D	Adjacent-Key Minimal Pair	c/j	coin join coin join
+P0558	STAGE_D	Contrastive Context Pair	c/j	not join but coin
+P0559	STAGE_D	Adjacent-Key Minimal Pair	e/o	read road read road
+P0560	STAGE_D	Contrastive Context Pair	e/o	not road but read
+P0561	STAGE_D	Adjacent-Key Minimal Pair	ea/re	east rest east rest
+P0562	STAGE_D	Contrastive Context Pair	ea/re	not rest but east
+P0563	STAGE_D	Adjacent-Key Minimal Pair	p/y	pour your pour your
+P0564	STAGE_D	Contrastive Context Pair	p/y	not your but pour
+P0565	STAGE_D	Adjacent-Key Minimal Pair	o/u	poll pull poll pull
+P0566	STAGE_D	Contrastive Context Pair	o/u	not pull but poll
+P0567	STAGE_D	Adjacent-Key Minimal Pair	e/i	left lift left lift
+P0568	STAGE_D	Contrastive Context Pair	e/i	not lift but left
+P0569	STAGE_D	Adjacent-Key Minimal Pair	e/i	well will well will
+P0570	STAGE_D	Contrastive Context Pair	e/i	not will but well
+P0571	STAGE_D	Adjacent-Key Minimal Pair	e/u	better butter better butter
+P0572	STAGE_D	Contrastive Context Pair	e/u	not butter but better
+P0573	STAGE_D	Adjacent-Key Minimal Pair	e/i	desk disk desk disk
+P0574	STAGE_D	Contrastive Context Pair	e/i	not disk but desk
+P0575	STAGE_D	Adjacent-Key Minimal Pair	e/a	send sand send sand
+P0576	STAGE_D	Contrastive Context Pair	e/a	not sand but send
+P0577	STAGE_D	Adjacent-Key Minimal Pair	e/a	bend band bend band
+P0578	STAGE_D	Contrastive Context Pair	e/a	not band but bend
+P0579	STAGE_D	Adjacent-Key Minimal Pair	s/x	test text test text
+P0580	STAGE_D	Contrastive Context Pair	s/x	not text but test
+P0581	STAGE_D	Adjacent-Key Minimal Pair	f/v	fast vast fast vast
+P0582	STAGE_D	Contrastive Context Pair	f/v	not vast but fast
+P0583	STAGE_D	Adjacent-Key Minimal Pair	f/v	fine vine fine vine
+P0584	STAGE_D	Contrastive Context Pair	f/v	not vine but fine
+P0585	STAGE_D	Adjacent-Key Minimal Pair	f/v	safe save safe save
+P0586	STAGE_D	Contrastive Context Pair	f/v	not save but safe
+P0587	STAGE_D	Adjacent-Key Minimal Pair	c/n	came name came name
+P0588	STAGE_D	Contrastive Context Pair	c/n	not name but came
+P0589	STAGE_D	Adjacent-Key Minimal Pair	l/m	line mine line mine
+P0590	STAGE_D	Contrastive Context Pair	l/m	not mine but line
+P0591	STAGE_D	Adjacent-Key Minimal Pair	l/m	lake make lake make
+P0592	STAGE_D	Contrastive Context Pair	l/m	not make but lake
+P0593	STAGE_D	Adjacent-Key Minimal Pair	c/o	lock look lock look
+P0594	STAGE_D	Contrastive Context Pair	c/o	not look but lock
+P0595	STAGE_D	Adjacent-Key Minimal Pair	o/u	shot shut shot shut
+P0596	STAGE_D	Contrastive Context Pair	o/u	not shut but shot
+P0597	STAGE_D	Adjacent-Key Minimal Pair	o/i	shop ship shop ship
+P0598	STAGE_D	Contrastive Context Pair	o/i	not ship but shop
+P0599	STAGE_D	Adjacent-Key Minimal Pair	i/a	slip slap slip slap
+P0600	STAGE_D	Contrastive Context Pair	i/a	not slap but slip
+P0601	STAGE_D	Adjacent-Key Minimal Pair	i/a	trip trap trip trap
+P0602	STAGE_D	Contrastive Context Pair	i/a	not trap but trip
+P0603	STAGE_D	Adjacent-Key Minimal Pair	r/l	grow glow grow glow
+P0604	STAGE_D	Contrastive Context Pair	r/l	not glow but grow
+P0605	STAGE_D	Adjacent-Key Minimal Pair	f/t	free tree free tree
+P0606	STAGE_D	Contrastive Context Pair	f/t	not tree but free
+P0607	STAGE_D	Adjacent-Key Minimal Pair	f/t	fail tail fail tail
+P0608	STAGE_D	Contrastive Context Pair	f/t	not tail but fail
+P0609	STAGE_D	Adjacent-Key Minimal Pair	d/f	dear fear dear fear
+P0610	STAGE_D	Contrastive Context Pair	d/f	not fear but dear
+P0611	STAGE_D	Adjacent-Key Minimal Pair	d/fl	door floor door floor
+P0612	STAGE_D	Contrastive Context Pair	d/fl	not floor but door
+P0613	STAGE_D	Adjacent-Key Minimal Pair	g/h	gold hold gold hold
+P0614	STAGE_D	Contrastive Context Pair	g/h	not hold but gold
+P0615	STAGE_D	Adjacent-Key Minimal Pair	g/h	game hame game hame
+P0616	STAGE_D	Contrastive Context Pair	g/h	not hame but game
+P0617	STAGE_D	Adjacent-Key Minimal Pair	g/h	good hood good hood
+P0618	STAGE_D	Contrastive Context Pair	g/h	not hood but good
+P0619	STAGE_D	Adjacent-Key Minimal Pair	h/n	hear near hear near
+P0620	STAGE_D	Contrastive Context Pair	h/n	not near but hear
+P0621	STAGE_D	Adjacent-Key Minimal Pair	h/n	heat neat heat neat
+P0622	STAGE_D	Contrastive Context Pair	h/n	not neat but heat
+P0623	STAGE_D	Adjacent-Key Minimal Pair	j/l	jump lump jump lump
+P0624	STAGE_D	Contrastive Context Pair	j/l	not lump but jump
+P0625	STAGE_D	Adjacent-Key Minimal Pair	j/m	just must just must
+P0626	STAGE_D	Contrastive Context Pair	j/m	not must but just
+P0627	STAGE_D	Adjacent-Key Minimal Pair	k/r	king ring king ring
+P0628	STAGE_D	Contrastive Context Pair	k/r	not ring but king
+P0629	STAGE_D	Adjacent-Key Minimal Pair	k/l	kick lick kick lick
+P0630	STAGE_D	Contrastive Context Pair	k/l	not lick but kick
+P0631	STAGE_D	Adjacent-Key Minimal Pair	n/v	note vote note vote
+P0632	STAGE_D	Contrastive Context Pair	n/v	not vote but note
+P0633	STAGE_D	Adjacent-Key Minimal Pair	n/v	nice vice nice vice
+P0634	STAGE_D	Contrastive Context Pair	n/v	not vice but nice
+P0635	STAGE_D	Adjacent-Key Minimal Pair	p/v	open oven open oven
+P0636	STAGE_D	Contrastive Context Pair	p/v	not oven but open
+P0637	STAGE_D	Adjacent-Key Minimal Pair	p/d	park dark park dark
+P0638	STAGE_D	Contrastive Context Pair	p/d	not dark but park
+P0639	STAGE_D	Adjacent-Key Minimal Pair	p/l	pick lick pick lick
+P0640	STAGE_D	Contrastive Context Pair	p/l	not lick but pick
+P0641	STAGE_D	Adjacent-Key Minimal Pair	l/r	play pray play pray
+P0642	STAGE_D	Contrastive Context Pair	l/r	not pray but play
+P0643	STAGE_D	Adjacent-Key Minimal Pair	r/l	rate late rate late
+P0644	STAGE_D	Contrastive Context Pair	r/l	not late but rate
+P0645	STAGE_D	Adjacent-Key Minimal Pair	r/n	rice nice rice nice
+P0646	STAGE_D	Contrastive Context Pair	r/n	not nice but rice
+P0647	STAGE_D	Adjacent-Key Minimal Pair	s/b	seat beat seat beat
+P0648	STAGE_D	Contrastive Context Pair	s/b	not beat but seat
+P0649	STAGE_D	Adjacent-Key Minimal Pair	s/b	seen been seen been
+P0650	STAGE_D	Contrastive Context Pair	s/b	not been but seen
+P0651	STAGE_D	Adjacent-Key Minimal Pair	s/w	sing wing sing wing
+P0652	STAGE_D	Contrastive Context Pair	s/w	not wing but sing
+P0653	STAGE_D	Adjacent-Key Minimal Pair	s/w	sink wink sink wink
+P0654	STAGE_D	Contrastive Context Pair	s/w	not wink but sink
+P0655	STAGE_D	Adjacent-Key Minimal Pair	a/u	soap soup soap soup
+P0656	STAGE_D	Contrastive Context Pair	a/u	not soup but soap
+P0657	STAGE_D	Adjacent-Key Minimal Pair	s/p	sort port sort port
+P0658	STAGE_D	Contrastive Context Pair	s/p	not port but sort
+P0659	STAGE_D	Adjacent-Key Minimal Pair	t/w	talk walk talk walk
+P0660	STAGE_D	Contrastive Context Pair	t/w	not walk but talk
+P0661	STAGE_D	Adjacent-Key Minimal Pair	t/w	tall wall tall wall
+P0662	STAGE_D	Contrastive Context Pair	t/w	not wall but tall
+P0663	STAGE_D	Adjacent-Key Minimal Pair	t/b	team beam team beam
+P0664	STAGE_D	Contrastive Context Pair	t/b	not beam but team
+P0665	STAGE_D	Adjacent-Key Minimal Pair	t/w	tear wear tear wear
+P0666	STAGE_D	Contrastive Context Pair	t/w	not wear but tear
+P0667	STAGE_D	Adjacent-Key Minimal Pair	t/d	time dime time dime
+P0668	STAGE_D	Contrastive Context Pair	t/d	not dime but time
+P0669	STAGE_D	Adjacent-Key Minimal Pair	t/p	tool pool tool pool
+P0670	STAGE_D	Contrastive Context Pair	t/p	not pool but tool
+P0671	STAGE_D	Adjacent-Key Minimal Pair	t/d	town down town down
+P0672	STAGE_D	Contrastive Context Pair	t/d	not down but town
+P0673	STAGE_D	Adjacent-Key Minimal Pair	u/e	true tree true tree
+P0674	STAGE_D	Contrastive Context Pair	u/e	not tree but true
+P0675	STAGE_D	Adjacent-Key Minimal Pair	t/b	turn burn turn burn
+P0676	STAGE_D	Contrastive Context Pair	t/b	not burn but turn
+P0677	STAGE_D	Adjacent-Key Minimal Pair	e/a	very vary very vary
+P0678	STAGE_D	Contrastive Context Pair	e/a	not vary but very
+P0679	STAGE_D	Adjacent-Key Minimal Pair	vi/bl	view blew view blew
+P0680	STAGE_D	Contrastive Context Pair	vi/bl	not blew but view
+P0681	STAGE_D	Adjacent-Key Minimal Pair	w/m	wake make wake make
+P0682	STAGE_D	Contrastive Context Pair	w/m	not make but wake
+P0683	STAGE_D	Adjacent-Key Minimal Pair	w/f	warm farm warm farm
+P0684	STAGE_D	Contrastive Context Pair	w/f	not farm but warm
+P0685	STAGE_D	Adjacent-Key Minimal Pair	a/i	wash wish wash wish
+P0686	STAGE_D	Contrastive Context Pair	a/i	not wish but wash
+P0687	STAGE_D	Adjacent-Key Minimal Pair	w/y	wear year wear year
+P0688	STAGE_D	Contrastive Context Pair	w/y	not year but wear
+P0689	STAGE_D	Adjacent-Key Minimal Pair	e/a	week weak week weak
+P0690	STAGE_D	Contrastive Context Pair	e/a	not weak but week
+P0691	STAGE_D	Adjacent-Key Minimal Pair	e/a	went want went want
+P0692	STAGE_D	Contrastive Context Pair	e/a	not want but went
+P0693	STAGE_D	Adjacent-Key Minimal Pair	w/b	west best west best
+P0694	STAGE_D	Contrastive Context Pair	w/b	not best but west
+P0695	STAGE_D	Adjacent-Key Minimal Pair	w/s	wide side wide side
+P0696	STAGE_D	Contrastive Context Pair	w/s	not side but wide
+P0697	STAGE_D	Adjacent-Key Minimal Pair	w/l	wife life wife life
+P0698	STAGE_D	Contrastive Context Pair	w/l	not life but wife
+P0699	STAGE_D	Adjacent-Key Minimal Pair	w/m	wild mild wild mild
+P0700	STAGE_D	Contrastive Context Pair	w/m	not mild but wild
+P0701	STAGE_D	Adjacent-Key Minimal Pair	w/m	wind mind wind mind
+P0702	STAGE_D	Contrastive Context Pair	w/m	not mind but wind
+P0703	STAGE_D	Adjacent-Key Minimal Pair	w/m	wine mine wine mine
+P0704	STAGE_D	Contrastive Context Pair	w/m	not mine but wine
+P0705	STAGE_D	Adjacent-Key Minimal Pair	w/f	wire fire wire fire
+P0706	STAGE_D	Contrastive Context Pair	w/f	not fire but wire
+P0707	STAGE_D	Adjacent-Key Minimal Pair	w/r	wise rise wise rise
+P0708	STAGE_D	Contrastive Context Pair	w/r	not rise but wise
+P0709	STAGE_D	Adjacent-Key Minimal Pair	d/k	word work word work
+P0710	STAGE_D	Contrastive Context Pair	d/k	not work but word
+P0711	STAGE_D	Adjacent-Key Minimal Pair	d/ld	word world word world
+P0712	STAGE_D	Contrastive Context Pair	d/ld	not world but word
+P0713	STAGE_D	Adjacent-Key Minimal Pair	orn/arm	worn warm worn warm
+P0714	STAGE_D	Contrastive Context Pair	orn/arm	not warm but worn
+P0715	STAGE_D	Adjacent-Key Minimal Pair	y/h	yard hard yard hard
+P0716	STAGE_D	Contrastive Context Pair	y/h	not hard but yard
+P0717	STAGE_D	Adjacent-Key Minimal Pair	y/h	year hear year hear
+P0718	STAGE_D	Contrastive Context Pair	y/h	not hear but year
+P0719	STAGE_D	Adjacent-Key Minimal Pair	y/w	yell well yell well
+P0720	STAGE_D	Contrastive Context Pair	y/w	not well but yell
+P0721	STAGE_D	Adjacent-Key Minimal Pair	z/h	zero hero zero hero
+P0722	STAGE_D	Contrastive Context Pair	z/h	not hero but zero
+P0723	STAGE_D	Adjacent-Key Minimal Pair	z/b	zone bone zone bone
+P0724	STAGE_D	Contrastive Context Pair	z/b	not bone but zone
+P0725	STAGE_D	Adjacent-Key Minimal Pair	c/b	coat boat coat boat
+P0726	STAGE_D	Contrastive Context Pair	c/b	not boat but coat
+P0727	STAGE_D	Adjacent-Key Minimal Pair	c/b	cold bold cold bold
+P0728	STAGE_D	Contrastive Context Pair	c/b	not bold but cold
+P0729	STAGE_D	Adjacent-Key Minimal Pair	c/m	core more core more
+P0730	STAGE_D	Contrastive Context Pair	c/m	not more but core
+P0731	STAGE_D	Adjacent-Key Minimal Pair	c/m	cost most cost most
+P0732	STAGE_D	Contrastive Context Pair	c/m	not most but cost
+P0733	STAGE_D	Adjacent-Key Minimal Pair	c/d	crop drop crop drop
+P0734	STAGE_D	Contrastive Context Pair	c/d	not drop but crop
+P0735	STAGE_D	Adjacent-Key Minimal Pair	d/r	deal real deal real
+P0736	STAGE_D	Contrastive Context Pair	d/r	not real but deal
+P0737	STAGE_D	Adjacent-Key Minimal Pair	d/k	deep keep deep keep
+P0738	STAGE_D	Contrastive Context Pair	d/k	not keep but deep
+P0739	STAGE_E	British & Technical Term	air-	air-frying
+P0740	STAGE_E	British & Technical Term	york	Yorkshire puddings
+P0741	STAGE_E	British & Technical Term	air 	air fryer
+P0742	STAGE_E	British & Technical Term	wi-f	Wi-Fi
+P0743	STAGE_E	British & Technical Term	worc	Worcestershire
+P0744	STAGE_E	British & Technical Term	glou	Gloucestershire
+P0745	STAGE_E	British & Technical Term	loug	Loughborough
+P0746	STAGE_E	British & Technical Term	edin	Edinburgh
+P0747	STAGE_E	British & Technical Term	manc	Manchester
+P0748	STAGE_E	British & Technical Term	birm	Birmingham
+P0749	STAGE_E	British & Technical Term	newc	Newcastle-upon-Tyne
+P0750	STAGE_E	British & Technical Term	aber	Aberystwyth
+P0751	STAGE_E	British & Technical Term	bour	Bournemouth
+P0752	STAGE_E	British & Technical Term	scar	Scarborough
+P0753	STAGE_E	British & Technical Term	pete	Peterborough
+P0754	STAGE_E	British & Technical Term	midd	Middlesbrough
+P0755	STAGE_E	British & Technical Term	wolv	Wolverhampton
+P0756	STAGE_E	British & Technical Term	sout	Southampton
+P0757	STAGE_E	British & Technical Term	nott	Nottingham
+P0758	STAGE_E	British & Technical Term	leic	Leicester
+P0759	STAGE_E	British & Technical Term	oxfo	Oxfordshire
+P0760	STAGE_E	British & Technical Term	camb	Cambridgeshire
+P0761	STAGE_E	British & Technical Term	nort	Northumberland
+P0762	STAGE_E	British & Technical Term	lanc	Lancashire
+P0763	STAGE_E	British & Technical Term	corn	Cornwall
+P0764	STAGE_E	British & Technical Term	snow	Snowdonia
+P0765	STAGE_E	British & Technical Term	cots	Cotswolds
+P0766	STAGE_E	British & Technical Term	west	Westminster
+P0767	STAGE_E	British & Technical Term	heat	Heathrow
+P0768	STAGE_E	British & Technical Term	gatw	Gatwick
+P0769	STAGE_E	British & Technical Term	aube	aubergine
+P0770	STAGE_E	British & Technical Term	cour	courgette
+P0771	STAGE_E	British & Technical Term	cori	coriander
+P0772	STAGE_E	British & Technical Term	york	Yorkshire
+P0773	STAGE_E	British & Technical Term	bake	Bakewell tart
+P0774	STAGE_E	British & Technical Term	lanc	Lancashire hotpot
+P0775	STAGE_E	British & Technical Term	toad	toad-in-the-hole
+P0776	STAGE_E	British & Technical Term	bang	bangers and mash
+P0777	STAGE_E	British & Technical Term	fish	fish and chips
+P0778	STAGE_E	British & Technical Term	scon	scones and clotted cream
+P0779	STAGE_E	British & Technical Term	marm	marmalade
+P0780	STAGE_E	British & Technical Term	worc	Worcestershire sauce
+P0781	STAGE_E	British & Technical Term	caul	cauliflower cheese
+P0782	STAGE_E	British & Technical Term	shep	shepherd's pie
+P0783	STAGE_E	British & Technical Term	plou	ploughman's lunch
+P0784	STAGE_E	British & Technical Term	colo	colour
+P0785	STAGE_E	British & Technical Term	favo	favourite
+P0786	STAGE_E	British & Technical Term	orga	organise
+P0787	STAGE_E	British & Technical Term	real	realise
+P0788	STAGE_E	British & Technical Term	reco	recognise
+P0789	STAGE_E	British & Technical Term	anal	analyse
+P0790	STAGE_E	British & Technical Term	para	paralyse
+P0791	STAGE_E	British & Technical Term	cata	catalogue
+P0792	STAGE_E	British & Technical Term	dial	dialogue
+P0793	STAGE_E	British & Technical Term	prog	programme
+P0794	STAGE_E	British & Technical Term	cent	centre
+P0795	STAGE_E	British & Technical Term	thea	theatre
+P0796	STAGE_E	British & Technical Term	kilo	kilometre
+P0797	STAGE_E	British & Technical Term	mill	millimetre
+P0798	STAGE_E	British & Technical Term	litr	litre
+P0799	STAGE_E	British & Technical Term	fibr	fibre
+P0800	STAGE_E	British & Technical Term	cali	calibre
+P0801	STAGE_E	British & Technical Term	defe	defence
+P0802	STAGE_E	British & Technical Term	offe	offence
+P0803	STAGE_E	British & Technical Term	lice	licence
+P0804	STAGE_E	British & Technical Term	trav	travelling
+P0805	STAGE_E	British & Technical Term	canc	cancelled
+P0806	STAGE_E	British & Technical Term	mode	modelling
+P0807	STAGE_E	British & Technical Term	labe	labelled
+P0808	STAGE_E	British & Technical Term	sign	signalling
+P0809	STAGE_E	British & Technical Term	jewe	jewellery
+P0810	STAGE_E	British & Technical Term	alum	aluminium
+P0811	STAGE_E	British & Technical Term	tyre	tyre
+P0812	STAGE_E	British & Technical Term	kerb	kerb
+P0813	STAGE_E	British & Technical Term	cheq	cheque
+P0814	STAGE_E	British & Technical Term	plou	plough
+P0815	STAGE_E	British & Technical Term	moul	mould
+P0816	STAGE_E	British & Technical Term	smou	smoulder
+P0817	STAGE_E	British & Technical Term	scep	sceptical
+P0818	STAGE_E	British & Technical Term	mano	manoeuvre
+P0819	STAGE_E	British & Technical Term	arte	artefact
+P0820	STAGE_E	British & Technical Term	paed	paediatric
+P0821	STAGE_E	British & Technical Term	anae	anaesthetic
+P0822	STAGE_E	British & Technical Term	haem	haemoglobin
+P0823	STAGE_E	British & Technical Term	ency	encyclopaedia
+P0824	STAGE_E	British & Technical Term	judg	judgement
+P0825	STAGE_E	British & Technical Term	ackn	acknowledgement
+P0826	STAGE_E	British & Technical Term	fulf	fulfilment
+P0827	STAGE_E	British & Technical Term	enro	enrolment
+P0828	STAGE_E	British & Technical Term	inst	instalment
+P0829	STAGE_E	British & Technical Term	fort	fortnight
+P0830	STAGE_E	British & Technical Term	pave	pavement
+P0831	STAGE_E	British & Technical Term	roun	roundabout
+P0832	STAGE_E	British & Technical Term	moto	motorway
+P0833	STAGE_E	British & Technical Term	dual	dual carriageway
+P0834	STAGE_E	British & Technical Term	wind	windscreen
+P0835	STAGE_E	British & Technical Term	post	postcode
+P0836	STAGE_E	British & Technical Term	chem	chemist
+P0837	STAGE_E	British & Technical Term	news	newsagent
+P0838	STAGE_E	British & Technical Term	knac	knackered
+P0839	STAGE_E	British & Technical Term	chuf	chuffed
+P0840	STAGE_E	British & Technical Term	whil	whilst
+P0841	STAGE_E	British & Technical Term	amon	amongst
+P0842	STAGE_E	British & Technical Term	towa	towards
+P0843	STAGE_E	British & Technical Term	afte	afterwards
+P0844	STAGE_E	British & Technical Term	well	well-known
+P0845	STAGE_E	British & Technical Term	up-t	up-to-date
+P0846	STAGE_E	British & Technical Term	stat	state-of-the-art
+P0847	STAGE_E	British & Technical Term	on-d	on-device
+P0848	STAGE_E	British & Technical Term	real	real-time
+P0849	STAGE_E	British & Technical Term	open	open-source
+P0850	STAGE_E	British & Technical Term	one-	one-handed
+P0851	STAGE_E	British & Technical Term	self	self-learning
+P0852	STAGE_E	British & Technical Term	cont	context-aware
+P0853	STAGE_E	British & Technical Term	fine	fine-tuned
+P0854	STAGE_E	British & Technical Term	moth	mother-in-law
+P0855	STAGE_E	British & Technical Term	part	part-time
+P0856	STAGE_E	British & Technical Term	full	full-time
+P0857	STAGE_E	British & Technical Term	user	user-friendly
+P0858	STAGE_E	British & Technical Term	non-	non-trivial
+P0859	STAGE_E	British & Technical Term	inpu	InputMethodService
+P0860	STAGE_E	British & Technical Term	maha	Mahalanobis
+P0861	STAGE_E	British & Technical Term	cova	covariance
+P0862	STAGE_E	British & Technical Term	baye	Bayesian
+P0863	STAGE_E	British & Technical Term	gaus	Gaussian
+P0864	STAGE_E	British & Technical Term	quan	quantisation
+P0865	STAGE_E	British & Technical Term	micr	microservices
+P0866	STAGE_E	British & Technical Term	kube	Kubernetes
+P0867	STAGE_E	British & Technical Term	conf	Confluence
+P0868	STAGE_E	British & Technical Term	main	mainframe
+P0869	STAGE_E	British & Technical Term	fuji	Fujitsu
+P0870	STAGE_E	British & Technical Term	sqli	SQLite
+P0871	STAGE_E	British & Technical Term	kotl	Kotlin
+P0872	STAGE_E	British & Technical Term	andr	Android
+P0873	STAGE_E	British & Technical Term	swee	SweetKey
+P0874	STAGE_E	British & Technical Term	tens	Tensor
+P0875	STAGE_E	British & Technical Term	pixe	Pixel
+P0876	STAGE_E	British & Technical Term	azur	Azure
+P0877	STAGE_E	British & Technical Term	auto	autocomplete
+P0878	STAGE_E	British & Technical Term	auto	autocorrection
+P0879	STAGE_E	British & Technical Term	thro	throughput
+P0880	STAGE_E	British & Technical Term	late	latency
+P0881	STAGE_E	British & Technical Term	regr	regression
+P0882	STAGE_E	British & Technical Term	repo	repository
+P0883	STAGE_E	British & Technical Term	depl	deployment
+P0884	STAGE_E	British & Technical Term	alis	Alistair
+P0885	STAGE_E	British & Technical Term	siob	Siobhan
+P0886	STAGE_E	British & Technical Term	niam	Niamh
+P0887	STAGE_E	British & Technical Term	call	Callum
+P0888	STAGE_E	British & Technical Term	fion	Fiona
+P0889	STAGE_E	British & Technical Term	ewan	Ewan
+P0890	STAGE_E	British & Technical Term	imog	Imogen
+P0891	STAGE_E	British & Technical Term	gare	Gareth
+P0892	STAGE_E	British & Technical Term	rhys	Rhys
+P0893	STAGE_E	British & Technical Term	bron	Bronwen
+P0894	STAGE_E	British & Technical Term	char	Charlotte
+P0895	STAGE_E	British & Technical Term	seba	Sebastian
+P0896	STAGE_E	British & Technical Term	pene	Penelope
+P0897	STAGE_E	British & Technical Term	lean	leanor
+P0898	STAGE_E	British & Technical Term	elea	Eleanor
+P0899	STAGE_E	British & Technical Term	chro	chrodinger
+P0900	STAGE_E	British & Technical Term	schr	Schrodinger
+P0901	STAGE_E	British & Technical Term	algo	algorithm
+P0902	STAGE_E	British & Technical Term	heur	heuristic
+P0903	STAGE_E	British & Technical Term	asyn	asynchronous
+P0904	STAGE_E	British & Technical Term	dete	deterministic
+P0905	STAGE_E	British & Technical Term	idem	idempotent
+P0906	STAGE_E	British & Technical Term	poly	polymorphism
+P0907	STAGE_E	British & Technical Term	seri	serialization
+P0908	STAGE_E	British & Technical Term	orth	orthography
+P0909	STAGE_E	Compound & Proper Pair	uk	air-frying and Yorkshire puddings
+P0910	STAGE_E	Compound & Proper Pair	uk	air fryer and Wi-Fi
+P0911	STAGE_E	Compound & Proper Pair	uk	Worcestershire and Gloucestershire
+P0912	STAGE_E	Compound & Proper Pair	uk	Loughborough and Edinburgh
+P0913	STAGE_E	Compound & Proper Pair	uk	Manchester and Birmingham
+P0914	STAGE_E	Compound & Proper Pair	uk	Newcastle-upon-Tyne and Aberystwyth
+P0915	STAGE_E	Compound & Proper Pair	uk	Bournemouth and Scarborough
+P0916	STAGE_E	Compound & Proper Pair	uk	Peterborough and Middlesbrough
+P0917	STAGE_E	Compound & Proper Pair	uk	Wolverhampton and Southampton
+P0918	STAGE_E	Compound & Proper Pair	uk	Nottingham and Leicester
+P0919	STAGE_E	Compound & Proper Pair	uk	Oxfordshire and Cambridgeshire
+P0920	STAGE_E	Compound & Proper Pair	uk	Northumberland and Lancashire
+P0921	STAGE_E	Compound & Proper Pair	uk	Cornwall and Snowdonia
+P0922	STAGE_E	Compound & Proper Pair	uk	Cotswolds and Westminster
+P0923	STAGE_E	Compound & Proper Pair	uk	Heathrow and Gatwick
+P0924	STAGE_E	Compound & Proper Pair	uk	aubergine and courgette
+P0925	STAGE_E	Compound & Proper Pair	uk	coriander and Yorkshire
+P0926	STAGE_E	Compound & Proper Pair	uk	Bakewell tart and Lancashire hotpot
+P0927	STAGE_E	Compound & Proper Pair	uk	toad-in-the-hole and bangers and mash
+P0928	STAGE_E	Compound & Proper Pair	uk	fish and chips and scones and clotted cream
+P0929	STAGE_E	Compound & Proper Pair	uk	marmalade and Worcestershire sauce
+P0930	STAGE_E	Compound & Proper Pair	uk	cauliflower cheese and shepherd's pie
+P0931	STAGE_E	Compound & Proper Pair	uk	ploughman's lunch and colour
+P0932	STAGE_E	Compound & Proper Pair	uk	favourite and organise
+P0933	STAGE_E	Compound & Proper Pair	uk	realise and recognise
+P0934	STAGE_E	Compound & Proper Pair	uk	analyse and paralyse
+P0935	STAGE_E	Compound & Proper Pair	uk	catalogue and dialogue
+P0936	STAGE_E	Compound & Proper Pair	uk	programme and centre
+P0937	STAGE_E	Compound & Proper Pair	uk	theatre and kilometre
+P0938	STAGE_E	Compound & Proper Pair	uk	millimetre and litre
+P0939	STAGE_E	Compound & Proper Pair	uk	fibre and calibre
+P0940	STAGE_E	Compound & Proper Pair	uk	defence and offence
+P0941	STAGE_E	Compound & Proper Pair	uk	licence and travelling
+P0942	STAGE_E	Compound & Proper Pair	uk	cancelled and modelling
+P0943	STAGE_E	Compound & Proper Pair	uk	labelled and signalling
+P0944	STAGE_E	Compound & Proper Pair	uk	jewellery and aluminium
+P0945	STAGE_E	Compound & Proper Pair	uk	tyre and kerb
+P0946	STAGE_E	Compound & Proper Pair	uk	cheque and plough
+P0947	STAGE_E	Compound & Proper Pair	uk	mould and smoulder
+P0948	STAGE_E	Compound & Proper Pair	uk	sceptical and manoeuvre
+P0949	STAGE_E	Compound & Proper Pair	uk	artefact and paediatric
+P0950	STAGE_E	Compound & Proper Pair	uk	anaesthetic and haemoglobin
+P0951	STAGE_E	Compound & Proper Pair	uk	encyclopaedia and judgement
+P0952	STAGE_E	Compound & Proper Pair	uk	acknowledgement and fulfilment
+P0953	STAGE_E	Compound & Proper Pair	uk	enrolment and instalment
+P0954	STAGE_E	Compound & Proper Pair	uk	fortnight and pavement
+P0955	STAGE_E	Compound & Proper Pair	uk	roundabout and motorway
+P0956	STAGE_E	Compound & Proper Pair	uk	dual carriageway and windscreen
+P0957	STAGE_E	Compound & Proper Pair	uk	postcode and chemist
+P0958	STAGE_E	Compound & Proper Pair	uk	newsagent and knackered
+P0959	STAGE_E	Compound & Proper Pair	uk	chuffed and whilst
+P0960	STAGE_E	Compound & Proper Pair	uk	amongst and towards
+P0961	STAGE_E	Compound & Proper Pair	uk	afterwards and well-known
+P0962	STAGE_E	Compound & Proper Pair	uk	up-to-date and state-of-the-art
+P0963	STAGE_E	Compound & Proper Pair	uk	on-device and real-time
+P0964	STAGE_E	Compound & Proper Pair	uk	open-source and one-handed
+P0965	STAGE_E	Compound & Proper Pair	uk	self-learning and context-aware
+P0966	STAGE_E	Compound & Proper Pair	uk	fine-tuned and mother-in-law
+P0967	STAGE_E	Compound & Proper Pair	uk	part-time and full-time
+P0968	STAGE_E	Compound & Proper Pair	uk	user-friendly and non-trivial
+P0969	STAGE_E	Compound & Proper Pair	uk	InputMethodService and Mahalanobis
+P0970	STAGE_E	Compound & Proper Pair	uk	covariance and Bayesian
+P0971	STAGE_E	Compound & Proper Pair	uk	Gaussian and quantisation
+P0972	STAGE_E	Compound & Proper Pair	uk	microservices and Kubernetes
+P0973	STAGE_E	Compound & Proper Pair	uk	Confluence and mainframe
+P0974	STAGE_E	Compound & Proper Pair	uk	Fujitsu and SQLite
+P0975	STAGE_E	Compound & Proper Pair	uk	Kotlin and Android
+P0976	STAGE_E	Compound & Proper Pair	uk	SweetKey and Tensor
+P0977	STAGE_E	Compound & Proper Pair	uk	Pixel and Azure
+P0978	STAGE_E	Compound & Proper Pair	uk	autocomplete and autocorrection
+P0979	STAGE_E	Compound & Proper Pair	uk	throughput and latency
+P0980	STAGE_E	Compound & Proper Pair	uk	regression and repository
+P0981	STAGE_E	Compound & Proper Pair	uk	deployment and Alistair
+P0982	STAGE_E	Compound & Proper Pair	uk	Siobhan and Niamh
+P0983	STAGE_E	Compound & Proper Pair	uk	Callum and Fiona
+P0984	STAGE_E	Compound & Proper Pair	uk	Ewan and Imogen
+P0985	STAGE_E	Compound & Proper Pair	uk	Gareth and Rhys
+P0986	STAGE_E	Compound & Proper Pair	uk	Bronwen and Charlotte
+P0987	STAGE_E	Compound & Proper Pair	uk	Sebastian and Penelope
+P0988	STAGE_E	Compound & Proper Pair	uk	leanor and Eleanor
+P0989	STAGE_E	Compound & Proper Pair	uk	chrodinger and Schrodinger
+P0990	STAGE_E	Compound & Proper Pair	uk	algorithm and heuristic
+P0991	STAGE_E	Compound & Proper Pair	uk	asynchronous and deterministic
+P0992	STAGE_E	Compound & Proper Pair	uk	idempotent and polymorphism
+P0993	STAGE_E	Compound & Proper Pair	uk	serialization and orthography
+P0994	STAGE_F	Natural Sentence	sentence	I am going to be air-frying some yorkshire puddings
+P0995	STAGE_F	Natural Sentence	sentence	I am going to be air-frying some Yorkshire puddings at 19:30 tonight.
+P0996	STAGE_F	Natural Sentence	sentence	Could you check whether the Wi-Fi router in the living room is working?
+P0997	STAGE_F	Natural Sentence	sentence	My favourite colour scheme for Android applications is dark obsidian grey.
+P0998	STAGE_F	Natural Sentence	sentence	We should organise a 30-minute architecture review before Friday's release.
+P0999	STAGE_F	Natural Sentence	sentence	They're travelling from Manchester to Edinburgh on the 08:45 morning train.
+P1000	STAGE_F	Natural Sentence	sentence	Although the café in Oxford's city centre was busy, it felt quite cosy.
+P1001	STAGE_F	Natural Sentence	sentence	Please don't convert British spellings like colour, centre, or organise!
+P1002	STAGE_F	Natural Sentence	sentence	I've manually restored 'air-frying' once; the keyboard shouldn't fight me.
+P1003	STAGE_F	Natural Sentence	sentence	Did you buy aubergines, courgettes, fresh coriander, and 2 litres of milk?
+P1004	STAGE_F	Natural Sentence	sentence	The theatre programme costs £4.50, and they don't accept cheques anymore.
+P1005	STAGE_F	Natural Sentence	sentence	Our software development business builds fast, privacy-first mobile tools.
+P1006	STAGE_F	Natural Sentence	sentence	When typing quickly with two thumbs, my left thumb lands slightly right.
+P1007	STAGE_F	Natural Sentence	sentence	After 15 minutes of calibration, word error rate dropped by over 40%!
+P1008	STAGE_F	Natural Sentence	sentence	Wait — wasn't the parcel left with our neighbour at number 24?
+P1009	STAGE_F	Natural Sentence	sentence	Though we walked right through Leeds in the rain, nobody complained.
+P1010	STAGE_F	Natural Sentence	sentence	Please complete form B-12 and return it from your registered postcode.
+P1011	STAGE_F	Natural Sentence	sentence	It's brilliant how on-device learning works with 0 network permissions.
+P1012	STAGE_F	Natural Sentence	sentence	My friend fried crispy chips whilst I preheated the air fryer to 200°C.
+P1013	STAGE_F	Natural Sentence	sentence	We'll publish the public benchmark report once all 64 unit tests pass.
+P1014	STAGE_F	Natural Sentence	sentence	Pop the kettle on, grab a packet of chocolate biscuits, and take a break.
+P1015	STAGE_F	Natural Sentence	sentence	Traffic near the M25 roundabout backed up for 6 kilometres this afternoon.
+P1016	STAGE_F	Natural Sentence	sentence	Have you checked both front tyres before driving down to Cornwall?
+P1017	STAGE_F	Natural Sentence	sentence	Siobhan and Alistair reckoned the new Kotlin microservice ran under 8 ms.
+P1018	STAGE_F	Natural Sentence	sentence	Never record touches inside password, PIN, or secure authentication fields.
+P1019	STAGE_F	Natural Sentence	sentence	Adjusting keyboard height to 115% transforms every key's Gaussian model.
+P1020	STAGE_F	Natural Sentence	sentence	Alistair tested the Android keyboard in Yorkshire, and suggestion latency stayed under 12 ms.
+P1021	STAGE_F	Natural Sentence	sentence	Alistair reviewed the Bayesian calibration data in Edinburgh, and suggestion latency stayed under 12 ms.
+P1022	STAGE_F	Natural Sentence	sentence	Alistair prepared Sunday roast and Yorkshire puddings in Manchester, before heading to the theatre at 20:00.
+P1023	STAGE_F	Natural Sentence	sentence	Alistair checked the Wi-Fi latency across Bristol, without a single false autocorrection.
+P1024	STAGE_F	Natural Sentence	sentence	Alistair organised the software workshop near Cambridge, and suggestion latency stayed under 12 ms.
+P1025	STAGE_F	Natural Sentence	sentence	Alistair caught the 17:15 express train towards London, even though it rained all fortnight.
+P1026	STAGE_F	Natural Sentence	sentence	Alistair picked up courgettes and coriander in Brighton, whilst sipping a proper cuppa!
+P1027	STAGE_F	Natural Sentence	sentence	Alistair debugged the C++ mainframe module from Sheffield, and suggestion latency stayed under 12 ms.
+P1028	STAGE_F	Natural Sentence	sentence	Alistair deployed the Confluence support tool in Leeds, before heading to the theatre at 20:00.
+P1029	STAGE_F	Natural Sentence	sentence	Alistair verified 100% offline privacy controls in Oxford, even though it rained all fortnight.
+P1030	STAGE_F	Natural Sentence	sentence	Charlotte tested the Android keyboard in Yorkshire, before heading to the theatre at 20:00.
+P1031	STAGE_F	Natural Sentence	sentence	Charlotte reviewed the Bayesian calibration data in Edinburgh, before heading to the theatre at 20:00.
+P1032	STAGE_F	Natural Sentence	sentence	Charlotte prepared Sunday roast and Yorkshire puddings in Manchester, even though it rained all fortnight.
+P1033	STAGE_F	Natural Sentence	sentence	Charlotte checked the Wi-Fi latency across Bristol, whilst sipping a proper cuppa!
+P1034	STAGE_F	Natural Sentence	sentence	Charlotte organised the software workshop near Cambridge, before heading to the theatre at 20:00.
+P1035	STAGE_F	Natural Sentence	sentence	Charlotte caught the 17:15 express train towards London, without a single false autocorrection.
+P1036	STAGE_F	Natural Sentence	sentence	Charlotte picked up courgettes and coriander in Brighton, and suggestion latency stayed under 12 ms.
+P1037	STAGE_F	Natural Sentence	sentence	Charlotte debugged the C++ mainframe module from Sheffield, before heading to the theatre at 20:00.
+P1038	STAGE_F	Natural Sentence	sentence	Charlotte deployed the Confluence support tool in Leeds, even though it rained all fortnight.
+P1039	STAGE_F	Natural Sentence	sentence	Charlotte verified 100% offline privacy controls in Oxford, without a single false autocorrection.
+P1040	STAGE_F	Natural Sentence	sentence	Callum tested the Android keyboard in Yorkshire, without a single false autocorrection.
+P1041	STAGE_F	Natural Sentence	sentence	Callum reviewed the Bayesian calibration data in Edinburgh, without a single false autocorrection.
+P1042	STAGE_F	Natural Sentence	sentence	Callum prepared Sunday roast and Yorkshire puddings in Manchester, whilst sipping a proper cuppa!
+P1043	STAGE_F	Natural Sentence	sentence	Callum checked the Wi-Fi latency across Bristol, before heading to the theatre at 20:00.
+P1044	STAGE_F	Natural Sentence	sentence	Callum organised the software workshop near Cambridge, without a single false autocorrection.
+P1045	STAGE_F	Natural Sentence	sentence	Callum caught the 17:15 express train towards London, and suggestion latency stayed under 12 ms.
+P1046	STAGE_F	Natural Sentence	sentence	Callum picked up courgettes and coriander in Brighton, even though it rained all fortnight.
+P1047	STAGE_F	Natural Sentence	sentence	Callum debugged the C++ mainframe module from Sheffield, without a single false autocorrection.
+P1048	STAGE_F	Natural Sentence	sentence	Callum deployed the Confluence support tool in Leeds, whilst sipping a proper cuppa!
+P1049	STAGE_F	Natural Sentence	sentence	Callum verified 100% offline privacy controls in Oxford, and suggestion latency stayed under 12 ms.
+P1050	STAGE_F	Natural Sentence	sentence	Imogen tested the Android keyboard in Yorkshire, without a single false autocorrection.
+P1051	STAGE_F	Natural Sentence	sentence	Imogen reviewed the Bayesian calibration data in Edinburgh, without a single false autocorrection.
+P1052	STAGE_F	Natural Sentence	sentence	Imogen prepared Sunday roast and Yorkshire puddings in Manchester, whilst sipping a proper cuppa!
+P1053	STAGE_F	Natural Sentence	sentence	Imogen checked the Wi-Fi latency across Bristol, before heading to the theatre at 20:00.
+P1054	STAGE_F	Natural Sentence	sentence	Imogen organised the software workshop near Cambridge, without a single false autocorrection.
+P1055	STAGE_F	Natural Sentence	sentence	Imogen caught the 17:15 express train towards London, and suggestion latency stayed under 12 ms.
+P1056	STAGE_F	Natural Sentence	sentence	Imogen picked up courgettes and coriander in Brighton, even though it rained all fortnight.
+P1057	STAGE_F	Natural Sentence	sentence	Imogen debugged the C++ mainframe module from Sheffield, without a single false autocorrection.
+P1058	STAGE_F	Natural Sentence	sentence	Imogen deployed the Confluence support tool in Leeds, whilst sipping a proper cuppa!
+P1059	STAGE_F	Natural Sentence	sentence	Imogen verified 100% offline privacy controls in Oxford, and suggestion latency stayed under 12 ms.
+P1060	STAGE_F	Natural Sentence	sentence	Our team tested the Android keyboard in Yorkshire, and suggestion latency stayed under 12 ms.
+P1061	STAGE_F	Natural Sentence	sentence	Our team reviewed the Bayesian calibration data in Edinburgh, and suggestion latency stayed under 12 ms.
+P1062	STAGE_F	Natural Sentence	sentence	Our team prepared Sunday roast and Yorkshire puddings in Manchester, before heading to the theatre at 20:00.
+P1063	STAGE_F	Natural Sentence	sentence	Our team checked the Wi-Fi latency across Bristol, without a single false autocorrection.
+P1064	STAGE_F	Natural Sentence	sentence	Our team organised the software workshop near Cambridge, and suggestion latency stayed under 12 ms.
+P1065	STAGE_F	Natural Sentence	sentence	Our team caught the 17:15 express train towards London, even though it rained all fortnight.
+P1066	STAGE_F	Natural Sentence	sentence	Our team picked up courgettes and coriander in Brighton, whilst sipping a proper cuppa!
+P1067	STAGE_F	Natural Sentence	sentence	Our team debugged the C++ mainframe module from Sheffield, and suggestion latency stayed under 12 ms.
+P1068	STAGE_F	Natural Sentence	sentence	Our team deployed the Confluence support tool in Leeds, before heading to the theatre at 20:00.
+P1069	STAGE_F	Natural Sentence	sentence	Our team verified 100% offline privacy controls in Oxford, even though it rained all fortnight.
+P1070	STAGE_F	Natural Sentence	sentence	The lead engineer tested the Android keyboard in Yorkshire, whilst sipping a proper cuppa!
+P1071	STAGE_F	Natural Sentence	sentence	The lead engineer reviewed the Bayesian calibration data in Edinburgh, whilst sipping a proper cuppa!
+P1072	STAGE_F	Natural Sentence	sentence	The lead engineer prepared Sunday roast and Yorkshire puddings in Manchester, and suggestion latency stayed under 12 ms.
+P1073	STAGE_F	Natural Sentence	sentence	The lead engineer checked the Wi-Fi latency across Bristol, even though it rained all fortnight.
+P1074	STAGE_F	Natural Sentence	sentence	The lead engineer organised the software workshop near Cambridge, whilst sipping a proper cuppa!
+P1075	STAGE_F	Natural Sentence	sentence	The lead engineer caught the 17:15 express train towards London, before heading to the theatre at 20:00.
+P1076	STAGE_F	Natural Sentence	sentence	The lead engineer picked up courgettes and coriander in Brighton, without a single false autocorrection.
+P1077	STAGE_F	Natural Sentence	sentence	The lead engineer debugged the C++ mainframe module from Sheffield, whilst sipping a proper cuppa!
+P1078	STAGE_F	Natural Sentence	sentence	The lead engineer deployed the Confluence support tool in Leeds, and suggestion latency stayed under 12 ms.
+P1079	STAGE_F	Natural Sentence	sentence	The lead engineer verified 100% offline privacy controls in Oxford, before heading to the theatre at 20:00.
+P1080	STAGE_F	Natural Sentence	sentence	My neighbour tested the Android keyboard in Yorkshire, whilst sipping a proper cuppa!
+P1081	STAGE_F	Natural Sentence	sentence	My neighbour reviewed the Bayesian calibration data in Edinburgh, whilst sipping a proper cuppa!
+P1082	STAGE_F	Natural Sentence	sentence	My neighbour prepared Sunday roast and Yorkshire puddings in Manchester, and suggestion latency stayed under 12 ms.
+P1083	STAGE_F	Natural Sentence	sentence	My neighbour checked the Wi-Fi latency across Bristol, even though it rained all fortnight.
+P1084	STAGE_F	Natural Sentence	sentence	My neighbour organised the software workshop near Cambridge, whilst sipping a proper cuppa!
+P1085	STAGE_F	Natural Sentence	sentence	My neighbour caught the 17:15 express train towards London, before heading to the theatre at 20:00.
+P1086	STAGE_F	Natural Sentence	sentence	My neighbour picked up courgettes and coriander in Brighton, without a single false autocorrection.
+P1087	STAGE_F	Natural Sentence	sentence	My neighbour debugged the C++ mainframe module from Sheffield, whilst sipping a proper cuppa!
+P1088	STAGE_F	Natural Sentence	sentence	My neighbour deployed the Confluence support tool in Leeds, and suggestion latency stayed under 12 ms.
+P1089	STAGE_F	Natural Sentence	sentence	My neighbour verified 100% offline privacy controls in Oxford, before heading to the theatre at 20:00.
+P1090	STAGE_F	Natural Sentence	sentence	Gareth tested the Android keyboard in Yorkshire, without a single false autocorrection.
+P1091	STAGE_F	Natural Sentence	sentence	Gareth reviewed the Bayesian calibration data in Edinburgh, without a single false autocorrection.
+P1092	STAGE_F	Natural Sentence	sentence	Gareth prepared Sunday roast and Yorkshire puddings in Manchester, whilst sipping a proper cuppa!
+P1093	STAGE_F	Natural Sentence	sentence	Gareth checked the Wi-Fi latency across Bristol, before heading to the theatre at 20:00.
+P1094	STAGE_F	Natural Sentence	sentence	Gareth organised the software workshop near Cambridge, without a single false autocorrection.
+P1095	STAGE_F	Natural Sentence	sentence	Gareth caught the 17:15 express train towards London, and suggestion latency stayed under 12 ms.
+P1096	STAGE_F	Natural Sentence	sentence	Gareth picked up courgettes and coriander in Brighton, even though it rained all fortnight.
+P1097	STAGE_F	Natural Sentence	sentence	Gareth debugged the C++ mainframe module from Sheffield, without a single false autocorrection.
+P1098	STAGE_F	Natural Sentence	sentence	Gareth deployed the Confluence support tool in Leeds, whilst sipping a proper cuppa!
+P1099	STAGE_F	Natural Sentence	sentence	Gareth verified 100% offline privacy controls in Oxford, and suggestion latency stayed under 12 ms.
+P1100	STAGE_F	Natural Sentence	sentence	Eleanor tested the Android keyboard in Yorkshire, whilst sipping a proper cuppa!
+P1101	STAGE_F	Natural Sentence	sentence	Eleanor reviewed the Bayesian calibration data in Edinburgh, whilst sipping a proper cuppa!
+P1102	STAGE_F	Natural Sentence	sentence	Eleanor prepared Sunday roast and Yorkshire puddings in Manchester, and suggestion latency stayed under 12 ms.
+P1103	STAGE_F	Natural Sentence	sentence	Eleanor checked the Wi-Fi latency across Bristol, even though it rained all fortnight.
+P1104	STAGE_F	Natural Sentence	sentence	Eleanor organised the software workshop near Cambridge, whilst sipping a proper cuppa!
+P1105	STAGE_F	Natural Sentence	sentence	Eleanor caught the 17:15 express train towards London, before heading to the theatre at 20:00.
+P1106	STAGE_F	Natural Sentence	sentence	Eleanor picked up courgettes and coriander in Brighton, without a single false autocorrection.
+P1107	STAGE_F	Natural Sentence	sentence	Eleanor debugged the C++ mainframe module from Sheffield, whilst sipping a proper cuppa!
+P1108	STAGE_F	Natural Sentence	sentence	Eleanor deployed the Confluence support tool in Leeds, and suggestion latency stayed under 12 ms.
+P1109	STAGE_F	Natural Sentence	sentence	Eleanor verified 100% offline privacy controls in Oxford, before heading to the theatre at 20:00.
+P1110	STAGE_F	Natural Sentence	sentence	Fiona tested the Android keyboard in Yorkshire, even though it rained all fortnight.
+P1111	STAGE_F	Natural Sentence	sentence	Fiona reviewed the Bayesian calibration data in Edinburgh, even though it rained all fortnight.
+P1112	STAGE_F	Natural Sentence	sentence	Fiona prepared Sunday roast and Yorkshire puddings in Manchester, without a single false autocorrection.
+P1113	STAGE_F	Natural Sentence	sentence	Fiona checked the Wi-Fi latency across Bristol, and suggestion latency stayed under 12 ms.
+P1114	STAGE_F	Natural Sentence	sentence	Fiona organised the software workshop near Cambridge, even though it rained all fortnight.
+P1115	STAGE_F	Natural Sentence	sentence	Fiona caught the 17:15 express train towards London, whilst sipping a proper cuppa!
+P1116	STAGE_F	Natural Sentence	sentence	Fiona picked up courgettes and coriander in Brighton, before heading to the theatre at 20:00.
+P1117	STAGE_F	Natural Sentence	sentence	Fiona debugged the C++ mainframe module from Sheffield, even though it rained all fortnight.
+P1118	STAGE_F	Natural Sentence	sentence	Fiona deployed the Confluence support tool in Leeds, without a single false autocorrection.
+P1119	STAGE_F	Natural Sentence	sentence	Fiona verified 100% offline privacy controls in Oxford, whilst sipping a proper cuppa!
+P1120	STAGE_G	Free Typing Prompt	free	Type a short message telling a friend what you're cooking for dinner tonight (e.g. air-frying Yorkshire puddings).
+P1121	STAGE_G	Free Typing Prompt	free	Describe your ideal mobile keyboard layout, height, and haptic feedback preferences in your own words.
+P1122	STAGE_G	Free Typing Prompt	free	Write two or three sentences about a favourite trip or town in the UK.
+P1123	STAGE_G	Free Typing Prompt	free	Draft a quick work update about a software feature, bug fix, or deployment you recently worked on.
+P1124	STAGE_G	Free Typing Prompt	free	Type out a casual weekend shopping list including British groceries and household items.
+P1125	STAGE_G	Free Typing Prompt	free	Write a message arranging to meet someone at a café or train station with a specific time.
+P1126	STAGE_G	Free Typing Prompt	free	Explain a technical concept from C++, Java, Kotlin, or machine learning in two sentences.
+P1127	STAGE_G	Free Typing Prompt	free	Type freely at your fastest two-thumb speed without worrying about typos to test spatial recovery.
+P1128	STAGE_G	Free Typing Prompt	free	Switch to one-handed mode and type a short note as if holding a coffee in your other hand.
+P1129	STAGE_G	Free Typing Prompt	free	Write a few sentences containing hyphenated words like air-frying, well-known, Wi-Fi, and on-device.
+P1130	STAGE_G	Free Typing Prompt	free	Describe the weather outside today using your own natural phrasing and punctuation.
+P1131	STAGE_G	Free Typing Prompt	free	Type a short reminder note with dates, numbers, times, and a UK postcode.
+P1132	STAGE_G	Free Typing Prompt	free	Write down three unusual words, proper names, or technical terms you use frequently at work.
+P1133	STAGE_G	Free Typing Prompt	free	Compose a polite email reply thanking a client and suggesting two times for a call next week.
+P1134	STAGE_G	Free Typing Prompt	free	Type a paragraph comparing your old phone's typing comfort with your current smartphone.
+P1135	STAGE_G	Free Typing Prompt	free	Practise typing contractions naturally: I'm, they're, wouldn't, couldn't, shouldn't, we've, it's.
+P1136	STAGE_G	Free Typing Prompt	free	Write a brief review of a film, book, or television programme you watched recently.
+P1137	STAGE_G	Free Typing Prompt	free	Type a quick text letting family know your train was delayed by 15 minutes.
+P1138	STAGE_G	Free Typing Prompt	free	Write whatever comes to mind for 30 seconds at a relaxed conversational pace.
+P1139	STAGE_G	Free Typing Prompt	free	Test custom vocabulary: type a sentence with a brand name or domain term and verify SweetKey Trainer respects it.
+P1140	STAGE_G	Free Typing Prompt	free	Write a short recipe step involving temperatures, timings, and ingredients.
+P1141	STAGE_G	Free Typing Prompt	free	Describe how your typing posture changes between portrait two-thumb and landscape orientation.
+P1142	STAGE_G	Free Typing Prompt	free	Type a message with brackets, dashes, apostrophes, question marks, and pound signs (£).
+P1143	STAGE_G	Free Typing Prompt	free	Draft a quick commit message and pull-request summary for a new software module.
+P1144	STAGE_G	Free Typing Prompt	free	Write two sentences using tricky neighbouring-key pairs like there/three, form/from, and quiet/quite.
+P1145	STAGE_G	Free Typing Prompt	free	Type a note about a DIY job, car tyre check, or home improvement task.
+P1146	STAGE_G	Free Typing Prompt	free	Compose a cheerful birthday or congratulations message to a colleague.
+P1147	STAGE_G	Free Typing Prompt	free	Write a short reflection on why local on-device privacy matters for a mobile keyboard.
+P1148	STAGE_G	Free Typing Prompt	free	Type any paragraph of your choice to benchmark your live words-per-minute and spatial accuracy.
+P1149	STAGE_G	Free Typing Prompt	free	Free sandbox: type arbitrary sentences, paragraphs, or technical notes at your own pace.

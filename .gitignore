@@ -1,0 +1,26 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+
+# Signing material never leaves this machine.
+keystore/
+*.p12
+*.jks
+*.keystore
+*.pass
+
+# Build output
+artifacts/
+release/
+*.apk
+*.aab
+
+# Regenerable tooling data
+tools/.corpus_cache/
+__pycache__/
+*.pyc

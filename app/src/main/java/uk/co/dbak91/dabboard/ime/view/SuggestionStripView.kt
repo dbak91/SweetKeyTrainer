@@ -1,0 +1,271 @@
+package uk.co.dbak91.dabboard.ime.view
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
+import uk.co.dbak91.dabboard.engine.model.HandMode
+import uk.co.dbak91.dabboard.engine.model.SuggestionCandidate
+
+/**
+ * 3-Slot Suggestion & Quick-Action Strip (Section 9):
+ * - Displays Undo chip (`↩ "air-frying"`) immediately after an auto-correction.
+ * - Displays `+ Add` chip for unfamiliar intentional words.
+ * - Displays up to 3 ranked contextual suggestions:
+ *     * Tap -> Accept suggestion
+ *     * Long-press -> Explicitly Reject & Permanently Block suggestion!
+ * - Quick toggles for Incognito Mode, One-Handed Mode, Emoji, Clipboard, and Settings.
+ */
+class SuggestionStripView(context: Context) : LinearLayout(context) {
+
+    interface Listener {
+        fun onSuggestionAccepted(candidate: SuggestionCandidate)
+        fun onSuggestionRejected(candidate: SuggestionCandidate)
+        fun onUndoLastAutoCorrection()
+        fun onAddCurrentWordToDictionary(word: String)
+        fun onToggleIncognito()
+        fun onCycleOneHandedMode()
+        fun onToggleEmojiPanel()
+        fun onToggleClipboardPanel()
+        fun onOpenSettings()
+    }
+
+    var listener: Listener? = null
+    private var darkTheme: Boolean = true
+
+    private val undoChip: TextView
+    private val addDictChip: TextView
+    private val slotViews = Array(3) { createSuggestionSlotView(it == 0) }
+    private var currentCandidates: List<SuggestionCandidate> = emptyList()
+    private var currentAddableWord: String? = null
+
+    private val toolsScroll: HorizontalScrollView
+    private val incognitoBtn: TextView
+    private val oneHandBtn: TextView
+    private val emojiBtn: TextView
+    private val clipBtn: TextView
+    private val settingsBtn: TextView
+
+    init {
+        orientation = VERTICAL
+        layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+
+        // Top compact utility & suggestion row
+        val mainRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(48))
+        }
+
+        undoChip = createActionPill("↩ Undo").apply {
+            visibility = View.GONE
+            setOnClickListener { listener?.onUndoLastAutoCorrection() }
+        }
+        addDictChip = createActionPill("+ Save").apply {
+            visibility = View.GONE
+            setOnClickListener {
+                currentAddableWord?.let { w -> listener?.onAddCurrentWordToDictionary(w) }
+            }
+        }
+        mainRow.addView(undoChip)
+        mainRow.addView(addDictChip)
+
+        // 3 equal-weight suggestion slots
+        val slotsContainer = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+        }
+        for (i in 0 until 3) {
+            val tv = slotViews[i]
+            tv.setOnClickListener {
+                currentCandidates.getOrNull(i)?.let { cand ->
+                    listener?.onSuggestionAccepted(cand)
+                }
+            }
+            tv.setOnLongClickListener {
+                val cand = currentCandidates.getOrNull(i)
+                if (cand != null && !cand.isExactLiteral) {
+                    listener?.onSuggestionRejected(cand)
+                    true
+                } else if (cand != null && cand.word.length >= 2) {
+                    listener?.onAddCurrentWordToDictionary(cand.word)
+                    true
+                } else {
+                    false
+                }
+            }
+            slotsContainer.addView(tv)
+        }
+        mainRow.addView(slotsContainer)
+
+        // Compact right-side quick toolbar inside horizontal scroll if screen is narrow
+        toolsScroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
+        }
+        val toolsRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        incognitoBtn = createToolButton("🕵", "Incognito").apply { setOnClickListener { listener?.onToggleIncognito() } }
+        oneHandBtn = createToolButton("🤚", "One-handed mode").apply { setOnClickListener { listener?.onCycleOneHandedMode() } }
+        emojiBtn = createToolButton("😀", "Emoji").apply { setOnClickListener { listener?.onToggleEmojiPanel() } }
+        clipBtn = createToolButton("📋", "Clipboard").apply { setOnClickListener { listener?.onToggleClipboardPanel() } }
+        settingsBtn = createToolButton("⚙", "SweetKey Trainer settings").apply { setOnClickListener { listener?.onOpenSettings() } }
+
+        toolsRow.addView(incognitoBtn)
+        toolsRow.addView(oneHandBtn)
+        toolsRow.addView(emojiBtn)
+        toolsRow.addView(clipBtn)
+        toolsRow.addView(settingsBtn)
+        toolsScroll.addView(toolsRow)
+        mainRow.addView(toolsScroll)
+
+        addView(mainRow)
+        applyTheme(true, incognito = false, handMode = HandMode.TWO_THUMB)
+    }
+
+    fun applyTheme(isDark: Boolean, incognito: Boolean, handMode: HandMode) {
+        darkTheme = isDark
+        val bg = when {
+            incognito -> Color.parseColor("#311042")
+            isDark -> Color.parseColor("#0F172A")
+            else -> Color.parseColor("#E2E8F0")
+        }
+        setBackgroundColor(bg)
+
+        val textPrimary = if (isDark || incognito) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
+        val textSecondary = if (isDark || incognito) Color.parseColor("#CBD5E1") else Color.parseColor("#334155")
+        val accent = if (isDark || incognito) Color.parseColor("#F59E0B") else Color.parseColor("#7C2D12")
+
+        slotViews.forEachIndexed { idx, tv ->
+            tv.setTextColor(if (idx == 0) accent else textPrimary)
+        }
+        listOf(incognitoBtn, oneHandBtn, emojiBtn, clipBtn, settingsBtn).forEach {
+            it.setTextColor(textSecondary)
+        }
+        incognitoBtn.text = if (incognito) "🕵ON" else "🕵"
+        incognitoBtn.contentDescription = if (incognito) "Incognito on" else "Incognito off"
+        oneHandBtn.text = when (handMode) {
+            HandMode.TWO_THUMB -> "🤚"
+            HandMode.ONE_HAND_LEFT -> "◀🤚"
+            HandMode.ONE_HAND_RIGHT -> "🤚▶"
+        }
+    }
+
+    fun renderSuggestions(
+        candidates: List<SuggestionCandidate>,
+        undoOriginalLiteral: String?,
+        addableOovWord: String?,
+        isSensitiveField: Boolean,
+        notice: String? = null
+    ) {
+        val message = if (isSensitiveField) "🔒 Private field: learning off" else notice
+        slotViews[1].visibility = if (message != null) View.GONE else View.VISIBLE
+        slotViews[2].visibility = if (message != null) View.GONE else View.VISIBLE
+        toolsScroll.visibility = if (message == null && candidates.isNotEmpty() && candidates.any { it.isExactLiteral } || !undoOriginalLiteral.isNullOrBlank()) View.GONE else View.VISIBLE
+        for (tv in slotViews) {
+            tv.contentDescription = null
+            tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+        if (message != null) {
+            currentCandidates = emptyList()
+            undoChip.visibility = View.GONE
+            addDictChip.visibility = View.GONE
+            slotViews[0].text = message
+            slotViews[0].alpha = 1f
+            return
+        }
+
+        if (!undoOriginalLiteral.isNullOrBlank()) {
+            undoChip.text = "↩ \"$undoOriginalLiteral\""
+            undoChip.contentDescription = "Undo correction, keep $undoOriginalLiteral"
+            undoChip.visibility = View.VISIBLE
+        } else {
+            undoChip.visibility = View.GONE
+        }
+
+        currentAddableWord = addableOovWord
+        if (!addableOovWord.isNullOrBlank() && undoOriginalLiteral.isNullOrBlank()) {
+            addDictChip.text = "+ Save"
+            addDictChip.contentDescription = "Save $addableOovWord to your words"
+            addDictChip.visibility = View.VISIBLE
+        } else {
+            addDictChip.visibility = View.GONE
+        }
+
+        currentCandidates = candidates.take(3)
+        for (i in 0 until 3) {
+            val cand = currentCandidates.getOrNull(i)
+            val tv = slotViews[i]
+            if (cand != null) {
+                tv.text = cand.word
+                tv.typeface = if (cand.shouldAutoCommit || i == 0) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                tv.alpha = 1.0f
+                tv.contentDescription = if (cand.shouldAutoCommit) "${cand.word}, will replace on space" else cand.word
+            } else {
+                tv.text = ""
+                tv.alpha = 0.4f
+                tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+        }
+    }
+
+    private fun createSuggestionSlotView(isPrimary: Boolean): TextView {
+        return TextView(context).apply {
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isPrimary) 15.5f else 14.5f)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(dp(6), dp(2), dp(6), dp(2))
+            layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+        }
+    }
+
+    private fun createActionPill(label: String): TextView {
+        return TextView(context).apply {
+            text = label
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#0F172A"))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.parseColor("#F59E0B"))
+            }
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            maxWidth = dp(120)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT).apply {
+                marginEnd = dp(6)
+            }
+        }
+    }
+
+    private fun createToolButton(symbol: String, label: String): TextView {
+        return TextView(context).apply {
+            text = symbol
+            contentDescription = label
+            minWidth = dp(34)
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setPadding(dp(7), dp(4), dp(7), dp(4))
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
+        }
+    }
+
+    private fun dp(v: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+}

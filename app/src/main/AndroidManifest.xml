@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        PRIVACY GUARANTEE (Section 10):
+        DABBOARD declares ZERO INTERNET permission. Only VIBRATE is requested for key haptics.
+        Cloud backup is explicitly disabled so personal vocabulary & spatial touch profiles
+        never leave the device silently.
+    -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <!-- System-wide Native Android Input Method Editor (IME) -->
+        <service
+            android:name=".ime.DabBoardService"
+            android:exported="true"
+            android:label="@string/ime_service_label"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
+        <!-- Onboarding, Live Typing Sandbox, Settings & Benchmark Hub -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 7-Stage Interactive Calibration & Progressive Practice Wizard -->
+        <activity
+            android:name=".ui.TrainingWizardActivity"
+            android:exported="false"
+            android:label="@string/training_activity_title"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+
+        <!-- Per-Key 2-Sigma Spatial Ellipse Heatmap & Personal Dictionary / Rejection Inspector -->
+        <activity
+            android:name=".ui.CalibrationInspectorActivity"
+            android:exported="false"
+            android:label="@string/inspector_activity_title" />
+
+        <activity
+            android:name=".ui.BoardSizeActivity"
+            android:exported="false"
+            android:label="Keyboard and key size" />
+
+    </application>
+
+</manifest>

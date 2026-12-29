@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SweetKey Trainer</string>
+    <string name="ime_service_label">SweetKey Trainer</string>
+    <string name="subtype_en_gb">English (United Kingdom)</string>
+    <string name="training_activity_title">SweetKey Trainer Training</string>
+    <string name="inspector_activity_title">Spatial Profile &amp; Learned Words</string>
+</resources>

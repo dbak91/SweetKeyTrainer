@@ -1,0 +1,8 @@
+*.dbnn binary
+*.dblm -text
+*.tsv -text
+*.jar binary
+*.png binary
+*.webp binary
+gradlew text eol=lf
+*.bat text eol=crlf

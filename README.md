@@ -1,0 +1,64 @@
+<img src="docs/play_store_icon_512.png" width="96" alt="SweetKey Trainer dB logo">
+
+# SweetKey Trainer
+
+**The Android keyboard that learns where your thumbs actually land.**
+
+- **Website:** [dbak91.co.uk/projects/sweetkeytrainer.html](https://dbak91.co.uk/projects/sweetkeytrainer.html)
+- **Download:** [Latest signed APK](https://github.com/dbak91/SweetKeyTrainer/releases/latest)
+
+Every thumb misses keys in its own way. SweetKey Trainer maps your personal sweet spot on each key and quietly aims for that spot instead of the middle of the printed letter. Type for a minute, stop whenever you like, and it keeps getting better from your everyday messages.
+
+<img src="docs/sweet-spots.png" width="320" alt="Sweet-spot map showing learned tap positions on each key">
+
+## Train once, keep improving
+
+- **A sweet spot for every key.** Each key learns the centre, spread and tilt of your taps. Neighbouring keys lean on each other, so gains spread across the board early on.
+- **Stop-any-time training.** Short phrases focus on the keys that need it most. Leave mid-word and your progress is saved for next time. Quick, full, daily and free-typing sessions are there too.
+- **Everyday learning.** Words you keep, suggestions you choose, keys you retype and mistakes you go back and fix later all refine your sweet spots. Each word waits a little before it teaches anything, so passing typos don't count.
+- **See your own map.** The **My sweet spots** screen shows where your taps land and which neighbouring keys you mix up most.
+- **Separate profiles per posture.** Two thumbs, left hand, right hand, portrait and landscape each learn on their own.
+
+## It learns your words too
+
+- Slang and personal spellings such as "inabit" are picked up as you use them. SweetKey Trainer then keeps them and corrects typos *towards* them.
+- Hold your typed word in the suggestion bar to save it, or add, share and import whole word lists under **My words and slang**.
+- Corrections you undo are remembered and not repeated. Typos you fix yourself are corrected the same way next time.
+- British English by default, with around 41,000 words and common UK slang such as "soz" and "innit".
+
+## Made to fit your hands
+
+- Long space bar by default, with Extra long and a Short layout with dedicated hyphen and apostrophe keys.
+- Subtle hold symbols on the keys, or hide them and hold keys from memory.
+- Adjustable keyboard height, width, key size, label size and position. Changing the size of the keys asks whether to reset your sweet spots.
+- Gentle, Balanced, Strong or off autocorrect.
+- Accessibility options including screen-reader support, high contrast, larger labels and double-tap filtering.
+
+## Private and light
+
+- No internet permission. The only permission requested is vibration.
+- Password fields are never learned from, clipboard history stays in memory, and Android cloud backup is off.
+- Pure Kotlin and the native Android SDK. The signed APK is about 1.6 MB and includes an on-device language model.
+- Android 8.0 or later.
+
+In a built-in simulated-typist benchmark, word errors fell from 8.9% before training to 1.8% after a quick session. Real results depend on how you type. See [Training and learning](docs/TRAINING_AND_LEARNING.md).
+
+## Install
+
+1. Download the signed APK from [Releases](https://github.com/dbak91/SweetKeyTrainer/releases/latest) and install it.
+2. Open SweetKey Trainer and tap **Open keyboard settings**. Allow it, then choose it as your keyboard. Android shows the same standard warning for every third-party keyboard.
+3. Tap **Start training**.
+
+## Build
+
+```sh
+./gradlew :engine:test :app:testDebugUnitTest :app:assembleDebug
+```
+
+`engine/` is a plain Kotlin module for the touch model, decoder and trainer. `app/` is the Android keyboard.
+
+The internal package name `uk.co.dbak91.dabboard` and some older development notes keep the project's working title, DabBoard.
+
+## Licence
+
+[Apache License 2.0](LICENSE). Word-list and corpus notices are in [LICENSES_AND_ATTRIBUTIONS.md](LICENSES_AND_ATTRIBUTIONS.md).
